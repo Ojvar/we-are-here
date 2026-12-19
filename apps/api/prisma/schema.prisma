@@ -1,0 +1,17 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Phase 1 bootstrap marker. Business tables are introduced in later approved phases.
+model SchemaBootstrap {
+  id        String   @id
+  appliedAt DateTime @default(now()) @map("applied_at")
+
+  @@map("schema_bootstrap")
+}

@@ -1,0 +1,61 @@
+name: wearehere
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: wearehere-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: wearehere
+      POSTGRES_PASSWORD: wearehere_dev_password
+      POSTGRES_DB: wearehere
+    ports:
+      - '5432:5432'
+    volumes:
+      - wearehere_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U wearehere -d wearehere']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: redis:7.4.2-alpine
+    container_name: wearehere-redis
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '6379:6379'
+    volumes:
+      - wearehere_redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  minio:
+    image: bitnamilegacy/minio:2025.7.23
+    container_name: wearehere-minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: wearehere_minio
+      MINIO_ROOT_PASSWORD: wearehere_minio_dev_password
+    ports:
+      - '9000:9000'
+      - '9001:9001'
+    volumes:
+      - wearehere_minio_data:/data
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://127.0.0.1:9000/minio/health/live']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  wearehere_postgres_data:
+  wearehere_redis_data:
+  wearehere_minio_data:

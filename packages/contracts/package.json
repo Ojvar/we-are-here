@@ -1,0 +1,29 @@
+{
+  "name": "@wearehere/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared API and event contract workspace for WeAreHere clients",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "tsc -p tsconfig.json --noEmit --pretty false",
+    "test": "node -e \"console.log('contracts: no runtime tests in Phase 1')\""
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@wearehere/config": "workspace:*",
+    "eslint": "10.17.0",
+    "typescript": "5.9.3"
+  }
+}
