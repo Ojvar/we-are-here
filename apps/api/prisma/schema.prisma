@@ -8,10 +8,288 @@ datasource db {
   provider = "postgresql"
 }
 
-/// Phase 1 bootstrap marker. Business tables are introduced in later approved phases.
+/// Phase 1 bootstrap marker. Retained so existing deployments keep a recorded baseline.
 model SchemaBootstrap {
   id        String   @id
-  appliedAt DateTime @default(now()) @map("applied_at")
+  appliedAt DateTime @default(now()) @map("applied_at") @db.Timestamptz(3)
 
   @@map("schema_bootstrap")
+}
+
+enum UserStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum GlobalRole {
+  TOURIST
+  TOUR_LEADER
+  ORGANIZATION_ADMIN
+  ORGANIZATION_MEMBER
+  PLATFORM_ADMIN
+  SUPPORT_AGENT
+}
+
+enum VerificationChannel {
+  EMAIL
+  PHONE
+}
+
+enum VerificationStatus {
+  PENDING
+  CONSUMED
+  EXPIRED
+  REVOKED
+}
+
+enum SessionFamilyStatus {
+  ACTIVE
+  REVOKED
+  COMPROMISED
+}
+
+enum SessionStatus {
+  ACTIVE
+  ROTATED
+  REVOKED
+  COMPROMISED
+  EXPIRED
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+enum OrganizationMemberRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum OrganizationMemberStatus {
+  INVITED
+  ACTIVE
+  REMOVED
+}
+
+enum AuditAction {
+  USER_REGISTERED
+  USER_LOGIN_SUCCEEDED
+  USER_LOGIN_FAILED
+  USER_LOGOUT
+  USER_LOGOUT_ALL
+  SESSION_REFRESHED
+  SESSION_REUSE_DETECTED
+  SESSION_REVOKED
+  VERIFICATION_REQUESTED
+  VERIFICATION_SUCCEEDED
+  VERIFICATION_FAILED
+  PROFILE_UPDATED
+  PREFERENCES_UPDATED
+  ROLE_ASSIGNED
+  ROLE_REVOKED
+  ORGANIZATION_CREATED
+  ORGANIZATION_UPDATED
+  ORGANIZATION_MEMBER_INVITED
+  ORGANIZATION_MEMBER_ACCEPTED
+  ORGANIZATION_MEMBER_ROLE_UPDATED
+  ORGANIZATION_MEMBER_REMOVED
+}
+
+model User {
+  id               String     @id @default(uuid()) @db.Uuid
+  email            String?    @unique
+  phoneE164        String?    @unique @map("phone_e164")
+  passwordHash     String     @map("password_hash")
+  status           UserStatus @default(PENDING_VERIFICATION)
+  emailVerifiedAt  DateTime?  @map("email_verified_at") @db.Timestamptz(3)
+  phoneVerifiedAt  DateTime?  @map("phone_verified_at") @db.Timestamptz(3)
+  lastLoginAt      DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  profile                 UserProfile?
+  preferences             UserPreference?
+  roles                   UserRole[]               @relation("UserRoles")
+  assignedRoles           UserRole[]               @relation("AssignedRoles")
+  sessionFamilies         SessionFamily[]
+  sessions                UserSession[]
+  verifications           UserVerification[]
+  createdOrganizations    Organization[]           @relation("OrganizationCreator")
+  organizationMemberships OrganizationMember[]     @relation("OrganizationMemberUser")
+  invitedMemberships      OrganizationMember[]     @relation("OrganizationMemberInviter")
+  auditLogs               AuditLog[]               @relation("AuditActor")
+
+  @@index([status])
+  @@map("users")
+}
+
+model UserProfile {
+  userId      String   @id @map("user_id") @db.Uuid
+  displayName String   @map("display_name")
+  givenName   String?  @map("given_name")
+  familyName  String?  @map("family_name")
+  locale      String   @default("en")
+  timezone    String   @default("UTC")
+  bio         String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+model UserPreference {
+  userId                 String   @id @map("user_id") @db.Uuid
+  locale                 String   @default("en")
+  timezone               String   @default("UTC")
+  marketingOptIn         Boolean  @default(false) @map("marketing_opt_in")
+  notifyEmail            Boolean  @default(true) @map("notify_email")
+  notifySms              Boolean  @default(false) @map("notify_sms")
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_preferences")
+}
+
+model UserRole {
+  id               String     @id @default(uuid()) @db.Uuid
+  userId           String     @map("user_id") @db.Uuid
+  role             GlobalRole
+  assignedByUserId String?    @map("assigned_by_user_id") @db.Uuid
+  assignedAt       DateTime   @default(now()) @map("assigned_at") @db.Timestamptz(3)
+
+  user       User  @relation("UserRoles", fields: [userId], references: [id], onDelete: Cascade)
+  assignedBy User? @relation("AssignedRoles", fields: [assignedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, role])
+  @@index([role])
+  @@map("user_roles")
+}
+
+model SessionFamily {
+  id        String              @id @default(uuid()) @db.Uuid
+  userId    String              @map("user_id") @db.Uuid
+  status    SessionFamilyStatus @default(ACTIVE)
+  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  revokedAt DateTime?           @map("revoked_at") @db.Timestamptz(3)
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions UserSession[]
+
+  @@index([userId, status])
+  @@map("session_families")
+}
+
+model UserSession {
+  id               String        @id @default(uuid()) @db.Uuid
+  familyId         String        @map("family_id") @db.Uuid
+  userId           String        @map("user_id") @db.Uuid
+  refreshTokenHash String        @unique @map("refresh_token_hash")
+  status           SessionStatus @default(ACTIVE)
+  userAgent        String?       @map("user_agent")
+  ipHash           String?       @map("ip_hash")
+  expiresAt        DateTime      @map("expires_at") @db.Timestamptz(3)
+  lastUsedAt       DateTime      @default(now()) @map("last_used_at") @db.Timestamptz(3)
+  rotatedAt        DateTime?     @map("rotated_at") @db.Timestamptz(3)
+  revokedAt        DateTime?     @map("revoked_at") @db.Timestamptz(3)
+  replacedById     String?       @map("replaced_by_id") @db.Uuid
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  family     SessionFamily @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  replacedBy UserSession?  @relation("SessionRotation", fields: [replacedById], references: [id], onDelete: SetNull)
+  replaces   UserSession[] @relation("SessionRotation")
+
+  @@index([userId, status])
+  @@index([familyId, status])
+  @@index([expiresAt])
+  @@map("user_sessions")
+}
+
+model UserVerification {
+  id          String              @id @default(uuid()) @db.Uuid
+  userId      String              @map("user_id") @db.Uuid
+  channel     VerificationChannel
+  destination String
+  codeHash    String              @map("code_hash")
+  status      VerificationStatus  @default(PENDING)
+  attempts    Int                 @default(0)
+  expiresAt   DateTime            @map("expires_at") @db.Timestamptz(3)
+  consumedAt  DateTime?           @map("consumed_at") @db.Timestamptz(3)
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, channel, status])
+  @@index([expiresAt])
+  @@map("user_verifications")
+}
+
+model Organization {
+  id              String             @id @default(uuid()) @db.Uuid
+  name            String
+  slug            String             @unique
+  status          OrganizationStatus @default(ACTIVE)
+  createdByUserId String             @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  createdBy User                 @relation("OrganizationCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  members   OrganizationMember[]
+  auditLogs AuditLog[]
+
+  @@index([status])
+  @@map("organizations")
+}
+
+model OrganizationMember {
+  id               String                    @id @default(uuid()) @db.Uuid
+  organizationId   String                    @map("organization_id") @db.Uuid
+  userId           String                    @map("user_id") @db.Uuid
+  role             OrganizationMemberRole
+  status           OrganizationMemberStatus  @default(INVITED)
+  invitedByUserId  String?                   @map("invited_by_user_id") @db.Uuid
+  invitedAt        DateTime                  @default(now()) @map("invited_at") @db.Timestamptz(3)
+  joinedAt         DateTime?                 @map("joined_at") @db.Timestamptz(3)
+  removedAt        DateTime?                 @map("removed_at") @db.Timestamptz(3)
+  createdAt        DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation("OrganizationMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+  invitedBy    User?        @relation("OrganizationMemberInviter", fields: [invitedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, userId])
+  @@index([userId, status])
+  @@index([organizationId, status])
+  @@map("organization_members")
+}
+
+model AuditLog {
+  id             String      @id @default(uuid()) @db.Uuid
+  actorUserId    String?     @map("actor_user_id") @db.Uuid
+  action         AuditAction
+  resourceType   String      @map("resource_type")
+  resourceId     String?     @map("resource_id")
+  organizationId String?     @map("organization_id") @db.Uuid
+  metadata       Json?
+  ipHash         String?     @map("ip_hash")
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  actor        User?         @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId, createdAt])
+  @@index([action, createdAt])
+  @@index([organizationId, createdAt])
+  @@index([resourceType, resourceId])
+  @@map("audit_logs")
 }

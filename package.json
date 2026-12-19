@@ -28,7 +28,8 @@
       "@prisma/engines",
       "prisma",
       "esbuild",
-      "@parcel/watcher"
+      "@parcel/watcher",
+      "argon2"
     ]
   },
   "devDependencies": {

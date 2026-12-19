@@ -1,11 +1,13 @@
 # Architecture Decision Records
 
-| ADR                                                          | Title                                |
-| ------------------------------------------------------------ | ------------------------------------ |
-| [ADR-001](./ADR-001-monorepo-and-tooling.md)                 | Monorepo and tooling                 |
-| [ADR-002](./ADR-002-modular-monolith-boundaries.md)          | Modular monolith boundaries          |
-| [ADR-003](./ADR-003-prisma-postgis-strategy.md)              | Prisma and PostGIS strategy          |
-| [ADR-004](./ADR-004-config-and-secrets-validation.md)        | Configuration and secrets validation |
-| [ADR-005](./ADR-005-api-versioning-and-error-contract.md)    | API versioning and error contract    |
-| [ADR-006](./ADR-006-testing-and-ci-strategy.md)              | Testing and CI strategy              |
-| [ADR-007](./ADR-007-git-branching-and-commit-conventions.md) | Git branching and commit conventions |
+| ADR                                                          | Title                                 |
+| ------------------------------------------------------------ | ------------------------------------- |
+| [ADR-001](./ADR-001-monorepo-and-tooling.md)                 | Monorepo and tooling                  |
+| [ADR-002](./ADR-002-modular-monolith-boundaries.md)          | Modular monolith boundaries           |
+| [ADR-003](./ADR-003-prisma-postgis-strategy.md)              | Prisma and PostGIS strategy           |
+| [ADR-004](./ADR-004-config-and-secrets-validation.md)        | Configuration and secrets validation  |
+| [ADR-005](./ADR-005-api-versioning-and-error-contract.md)    | API versioning and error contract     |
+| [ADR-006](./ADR-006-testing-and-ci-strategy.md)              | Testing and CI strategy               |
+| [ADR-007](./ADR-007-git-branching-and-commit-conventions.md) | Git branching and commit conventions  |
+| [ADR-008](./ADR-008-auth-jwt-refresh-rotation.md)            | Auth, JWT, and refresh-token rotation |
+| [ADR-009](./ADR-009-rbac-organization-authorization.md)      | RBAC and organization authorization   |

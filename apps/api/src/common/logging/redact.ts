@@ -1,14 +1,22 @@
 export const SENSITIVE_LOG_PATHS = [
   'password',
+  'passwordHash',
   'token',
+  'accessToken',
+  'refreshToken',
   'authorization',
   'secret',
   'cookie',
+  'code',
   '*.password',
+  '*.passwordHash',
   '*.token',
+  '*.accessToken',
+  '*.refreshToken',
   '*.authorization',
   '*.secret',
   '*.cookie',
+  '*.code',
   'req.headers.authorization',
   'req.headers.cookie',
   'req.headers["set-cookie"]',
@@ -44,6 +52,8 @@ function isSensitiveKey(key: string): boolean {
     normalized.includes('token') ||
     normalized.includes('authorization') ||
     normalized.includes('secret') ||
-    normalized.includes('cookie')
+    normalized.includes('cookie') ||
+    normalized === 'code' ||
+    normalized.endsWith('codehash')
   );
 }

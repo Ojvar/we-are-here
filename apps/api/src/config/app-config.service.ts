@@ -45,4 +45,36 @@ export class AppConfigService {
   get isProduction(): boolean {
     return this.nodeEnv === 'production';
   }
+
+  get jwtAccessSecret(): string {
+    return this.configService.get('JWT_ACCESS_SECRET', { infer: true });
+  }
+
+  get jwtAccessTtlSeconds(): number {
+    return this.configService.get('JWT_ACCESS_TTL_SECONDS', { infer: true });
+  }
+
+  get jwtRefreshTtlSeconds(): number {
+    return this.configService.get('JWT_REFRESH_TTL_SECONDS', { infer: true });
+  }
+
+  get authRateLimitWindowSeconds(): number {
+    return this.configService.get('AUTH_RATE_LIMIT_WINDOW_SECONDS', { infer: true });
+  }
+
+  get authRateLimitMaxAttempts(): number {
+    return this.configService.get('AUTH_RATE_LIMIT_MAX_ATTEMPTS', { infer: true });
+  }
+
+  get verificationCodeTtlSeconds(): number {
+    return this.configService.get('VERIFICATION_CODE_TTL_SECONDS', { infer: true });
+  }
+
+  get verificationProvider(): AppEnv['VERIFICATION_PROVIDER'] {
+    return this.configService.get('VERIFICATION_PROVIDER', { infer: true });
+  }
+
+  get verificationMockOutboxEnabled(): boolean {
+    return this.configService.get('VERIFICATION_MOCK_OUTBOX_ENABLED', { infer: true });
+  }
 }

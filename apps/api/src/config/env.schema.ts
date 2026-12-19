@@ -42,6 +42,14 @@ export const envSchema = z.object({
   SWAGGER_ENABLED: booleanFromString.default(true),
   APP_MARKET: z.enum(['IR', 'INTL', 'BOTH']).default('BOTH'),
   SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(10000),
+  JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
+  JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
+  JWT_REFRESH_TTL_SECONDS: z.coerce.number().int().min(3600).max(7776000).default(2592000),
+  AUTH_RATE_LIMIT_WINDOW_SECONDS: z.coerce.number().int().min(30).max(3600).default(900),
+  AUTH_RATE_LIMIT_MAX_ATTEMPTS: z.coerce.number().int().min(3).max(100).default(10),
+  VERIFICATION_CODE_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(600),
+  VERIFICATION_PROVIDER: z.enum(['mock']).default('mock'),
+  VERIFICATION_MOCK_OUTBOX_ENABLED: booleanFromString.default(false),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
@@ -53,6 +61,12 @@ export function parseEnv(raw: Record<string, unknown>): AppEnv {
       .map((issue) => `${issue.path.join('.') || 'env'}: ${issue.message}`)
       .join('; ');
     throw new Error(`Invalid environment configuration: ${details}`);
+  }
+
+  if (result.data.NODE_ENV === 'production' && result.data.VERIFICATION_MOCK_OUTBOX_ENABLED) {
+    throw new Error(
+      'Invalid environment configuration: VERIFICATION_MOCK_OUTBOX_ENABLED cannot be true in production',
+    );
   }
 
   return result.data;
