@@ -1,0 +1,41 @@
+{
+  "name": "@wearehere/config",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared TypeScript, ESLint, and Prettier configuration",
+  "files": [
+    "tsconfig.base.json",
+    "tsconfig.node.json",
+    "tsconfig.vue.json",
+    "eslint.base.mjs",
+    "eslint.node.mjs",
+    "eslint.vue.mjs",
+    "prettier.config.mjs"
+  ],
+  "scripts": {
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "node -e \"process.exit(0)\"",
+    "build": "node -e \"process.exit(0)\"",
+    "test": "node -e \"process.exit(0)\""
+  },
+  "exports": {
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./tsconfig.node.json": "./tsconfig.node.json",
+    "./tsconfig.vue.json": "./tsconfig.vue.json",
+    "./eslint.base.mjs": "./eslint.base.mjs",
+    "./eslint.node.mjs": "./eslint.node.mjs",
+    "./eslint.vue.mjs": "./eslint.vue.mjs",
+    "./prettier": "./prettier.config.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
+    "eslint-plugin-vue": "10.13.0",
+    "globals": "17.15.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0",
+    "vue-eslint-parser": "10.5.1"
+  }
+}

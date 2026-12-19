@@ -1,0 +1,39 @@
+{
+  "name": "wearehere",
+  "version": "0.1.0",
+  "private": true,
+  "description": "WeAreHere tourism and tour-management platform monorepo",
+  "packageManager": "pnpm@10.33.4",
+  "engines": {
+    "node": ">=22.12.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --parallel",
+    "lint": "turbo run lint",
+    "lint:fix": "turbo run lint:fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "prisma:validate": "pnpm --filter @wearehere/api prisma:validate",
+    "prisma:generate": "pnpm --filter @wearehere/api prisma:generate",
+    "db:migrate": "pnpm --filter @wearehere/api prisma:migrate",
+    "db:migrate:deploy": "pnpm --filter @wearehere/api prisma:migrate:deploy",
+    "db:seed": "pnpm --filter @wearehere/api prisma:seed"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/engines",
+      "prisma",
+      "esbuild",
+      "@parcel/watcher"
+    ]
+  },
+  "devDependencies": {
+    "prettier": "3.10.3",
+    "turbo": "2.11.17",
+    "typescript": "5.9.3"
+  }
+}
