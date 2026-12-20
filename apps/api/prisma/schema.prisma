@@ -116,6 +116,18 @@ enum AuditAction {
   PAYOUT_REQUESTED
   PAYOUT_STATUS_CHANGED
   LEADER_EARNING_RECORDED
+  TOUR_CATEGORY_CREATED
+  TOUR_CREATED
+  TOUR_UPDATED
+  TOUR_PUBLISHED
+  TOUR_ARCHIVED
+  TOUR_GROUP_CREATED
+  TOUR_GROUP_UPDATED
+  TOUR_GROUP_LEADER_ASSIGNED
+  TOUR_GROUP_MEMBER_UPDATED
+  BOOKING_RESERVED
+  BOOKING_CONFIRMED
+  BOOKING_CANCELED
 }
 
 enum PlanAudience {
@@ -180,6 +192,7 @@ enum PaymentProviderStatus {
 enum PaymentPurpose {
   SUBSCRIPTION
   LEADER_EARNING
+  TOUR_BOOKING
 }
 
 enum PaymentStatus {
@@ -248,6 +261,68 @@ enum LeaderEarningStatus {
   REVERSED
 }
 
+enum TourOwnerType {
+  USER
+  ORGANIZATION
+}
+
+enum TourStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum TourDifficulty {
+  EASY
+  MODERATE
+  HARD
+  EXPERT
+}
+
+enum TourCategoryStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum TourScheduleStatus {
+  SCHEDULED
+  CANCELED
+}
+
+enum TourMediaKind {
+  COVER
+  GALLERY
+  ROUTE
+}
+
+enum TourGroupStatus {
+  DRAFT
+  OPEN
+  FULL
+  IN_PROGRESS
+  COMPLETED
+  CANCELED
+}
+
+enum TourGroupLeaderRole {
+  PRIMARY
+  CO_LEADER
+}
+
+enum TourGroupMemberStatus {
+  INVITED
+  ACTIVE
+  LEFT
+  REMOVED
+}
+
+enum BookingStatus {
+  PENDING
+  RESERVED
+  CONFIRMED
+  CANCELED
+}
+
 model User {
   id               String     @id @default(uuid()) @db.Uuid
   email            String?    @unique
@@ -278,6 +353,11 @@ model User {
   commissionTransactions  CommissionTransaction[]  @relation("CommissionLeader")
   leaderEarnings          LeaderEarning[]
   subscriptionHistory     SubscriptionHistory[]    @relation("SubscriptionHistoryActor")
+  ownedTours              Tour[]                   @relation("TourOwnerUser")
+  createdTours            Tour[]                   @relation("TourCreator")
+  tourGroupLeaderships    TourGroupLeader[]
+  tourGroupMemberships    TourGroupMember[]
+  bookings                Booking[]                @relation("BookingBooker")
 
   @@index([status])
   @@map("users")
@@ -402,6 +482,7 @@ model Organization {
   auditLogs     AuditLog[]
   subscriptions Subscription[]
   payments      Payment[]
+  tours         Tour[]
 
   @@index([status])
   @@map("organizations")
@@ -578,6 +659,7 @@ model Payment {
   payerUserId          String         @map("payer_user_id") @db.Uuid
   organizationId       String?        @map("organization_id") @db.Uuid
   subscriptionId       String?        @map("subscription_id") @db.Uuid
+  bookingId            String?        @unique @map("booking_id") @db.Uuid
   leaderUserId         String?        @map("leader_user_id") @db.Uuid
   purpose              PaymentPurpose
   amountMinorUnits     BigInt         @map("amount_minor_units")
@@ -593,6 +675,7 @@ model Payment {
   payer                User                    @relation("PaymentPayer", fields: [payerUserId], references: [id], onDelete: Restrict)
   organization         Organization?           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   subscription         Subscription?           @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  booking              Booking?                @relation(fields: [bookingId], references: [id], onDelete: Restrict)
   transactions         PaymentTransaction[]
   refunds              Refund[]
   subscriptionPayment  SubscriptionPayment?
@@ -603,6 +686,7 @@ model Payment {
   @@index([payerUserId, createdAt])
   @@index([status, createdAt])
   @@index([subscriptionId])
+  @@index([bookingId])
   @@map("payments")
 }
 
@@ -804,4 +888,225 @@ model PayoutRequest {
   @@index([leaderUserId, status])
   @@index([status, createdAt])
   @@map("payout_requests")
+}
+
+model TourCategory {
+  id          String             @id @default(uuid()) @db.Uuid
+  slug        String             @unique
+  name        String
+  description String?
+  status      TourCategoryStatus @default(ACTIVE)
+  sortOrder   Int                @default(0) @map("sort_order")
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tours Tour[]
+
+  @@index([status, sortOrder])
+  @@map("tour_categories")
+}
+
+model Tour {
+  id                     String         @id @default(uuid()) @db.Uuid
+  categoryId             String         @map("category_id") @db.Uuid
+  ownerType              TourOwnerType  @map("owner_type")
+  ownerUserId            String?        @map("owner_user_id") @db.Uuid
+  organizationId         String?        @map("organization_id") @db.Uuid
+  createdByUserId        String         @map("created_by_user_id") @db.Uuid
+  title                  String
+  slug                   String         @unique
+  summary                String
+  description            String
+  status                 TourStatus     @default(DRAFT)
+  timezone               String
+  difficulty             TourDifficulty @default(MODERATE)
+  durationMinutes        Int            @map("duration_minutes")
+  priceMinorUnits        BigInt         @map("price_minor_units")
+  currency               String         @db.Char(3)
+  defaultCapacity        Int            @map("default_capacity")
+  minParticipants        Int            @default(1) @map("min_participants")
+  equipment              Json?
+  rules                  String?
+  meetingLatitude        Decimal        @map("meeting_latitude") @db.Decimal(9, 6)
+  meetingLongitude       Decimal        @map("meeting_longitude") @db.Decimal(9, 6)
+  meetingAddress         String         @map("meeting_address")
+  meetingLabel           String?        @map("meeting_label")
+  meetingPoint           Unsupported("geography(Point,4326)")? @map("meeting_point")
+  publishedAt            DateTime?      @map("published_at") @db.Timestamptz(3)
+  archivedAt             DateTime?      @map("archived_at") @db.Timestamptz(3)
+  createdAt              DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  category     TourCategory   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  ownerUser    User?          @relation("TourOwnerUser", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  organization Organization?  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  createdBy    User           @relation("TourCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  schedules    TourSchedule[]
+  stops        TourStop[]
+  media        TourMedia[]
+  groups       TourGroup[]
+  bookings     Booking[]
+
+  @@index([status, categoryId])
+  @@index([ownerUserId, status])
+  @@index([organizationId, status])
+  @@index([timezone])
+  @@map("tours")
+}
+
+model TourSchedule {
+  id        String             @id @default(uuid()) @db.Uuid
+  tourId    String             @map("tour_id") @db.Uuid
+  startsAt  DateTime           @map("starts_at") @db.Timestamptz(3)
+  endsAt    DateTime           @map("ends_at") @db.Timestamptz(3)
+  timezone  String
+  capacity  Int
+  status    TourScheduleStatus @default(SCHEDULED)
+  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tour   Tour        @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  groups TourGroup[]
+
+  @@index([tourId, startsAt])
+  @@index([startsAt, status])
+  @@map("tour_schedules")
+}
+
+model TourStop {
+  id          String   @id @default(uuid()) @db.Uuid
+  tourId      String   @map("tour_id") @db.Uuid
+  sortOrder   Int      @map("sort_order")
+  name        String
+  description String?
+  latitude    Decimal  @db.Decimal(9, 6)
+  longitude   Decimal  @db.Decimal(9, 6)
+  location    Unsupported("geography(Point,4326)")?
+  metadata    Json?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tour Tour @relation(fields: [tourId], references: [id], onDelete: Cascade)
+
+  @@unique([tourId, sortOrder])
+  @@index([tourId, sortOrder])
+  @@map("tour_stops")
+}
+
+model TourMedia {
+  id          String        @id @default(uuid()) @db.Uuid
+  tourId      String        @map("tour_id") @db.Uuid
+  kind        TourMediaKind
+  url         String
+  contentType String?       @map("content_type")
+  sortOrder   Int           @default(0) @map("sort_order")
+  metadata    Json?
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tour Tour @relation(fields: [tourId], references: [id], onDelete: Cascade)
+
+  @@index([tourId, sortOrder])
+  @@map("tour_media")
+}
+
+model TourGroup {
+  id              String          @id @default(uuid()) @db.Uuid
+  tourId          String          @map("tour_id") @db.Uuid
+  scheduleId      String?         @map("schedule_id") @db.Uuid
+  title           String
+  status          TourGroupStatus @default(DRAFT)
+  capacity        Int
+  reservedSeats   Int             @default(0) @map("reserved_seats")
+  confirmedSeats  Int             @default(0) @map("confirmed_seats")
+  timezone        String
+  startsAt        DateTime        @map("starts_at") @db.Timestamptz(3)
+  endsAt          DateTime        @map("ends_at") @db.Timestamptz(3)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tour     Tour              @relation(fields: [tourId], references: [id], onDelete: Restrict)
+  schedule TourSchedule?     @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  leaders  TourGroupLeader[]
+  members  TourGroupMember[]
+  bookings Booking[]
+
+  @@index([tourId, status])
+  @@index([startsAt, status])
+  @@map("tour_groups")
+}
+
+model TourGroupLeader {
+  id          String              @id @default(uuid()) @db.Uuid
+  tourGroupId String              @map("tour_group_id") @db.Uuid
+  userId      String              @map("user_id") @db.Uuid
+  role        TourGroupLeaderRole
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tourGroup TourGroup @relation(fields: [tourGroupId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([tourGroupId, userId])
+  @@index([userId])
+  @@map("tour_group_leaders")
+}
+
+model TourGroupMember {
+  id          String                 @id @default(uuid()) @db.Uuid
+  tourGroupId String                 @map("tour_group_id") @db.Uuid
+  userId      String                 @map("user_id") @db.Uuid
+  bookingId   String?                @map("booking_id") @db.Uuid
+  status      TourGroupMemberStatus  @default(ACTIVE)
+  createdAt   DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tourGroup TourGroup @relation(fields: [tourGroupId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  booking   Booking?  @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@unique([tourGroupId, userId])
+  @@index([userId, status])
+  @@map("tour_group_members")
+}
+
+model Booking {
+  id                 String        @id @default(uuid()) @db.Uuid
+  tourId             String        @map("tour_id") @db.Uuid
+  tourGroupId        String        @map("tour_group_id") @db.Uuid
+  bookerUserId       String        @map("booker_user_id") @db.Uuid
+  status             BookingStatus @default(PENDING)
+  participantCount   Int           @map("participant_count")
+  amountMinorUnits   BigInt        @map("amount_minor_units")
+  currency           String        @db.Char(3)
+  idempotencyKey     String        @unique @map("idempotency_key")
+  reservedAt         DateTime?     @map("reserved_at") @db.Timestamptz(3)
+  confirmedAt        DateTime?     @map("confirmed_at") @db.Timestamptz(3)
+  canceledAt         DateTime?     @map("canceled_at") @db.Timestamptz(3)
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tour         Tour                 @relation(fields: [tourId], references: [id], onDelete: Restrict)
+  tourGroup    TourGroup            @relation(fields: [tourGroupId], references: [id], onDelete: Restrict)
+  booker       User                 @relation("BookingBooker", fields: [bookerUserId], references: [id], onDelete: Restrict)
+  participants BookingParticipant[]
+  members      TourGroupMember[]
+  payment      Payment?
+
+  @@index([bookerUserId, createdAt])
+  @@index([tourGroupId, status])
+  @@index([tourId, status])
+  @@map("bookings")
+}
+
+model BookingParticipant {
+  id          String   @id @default(uuid()) @db.Uuid
+  bookingId   String   @map("booking_id") @db.Uuid
+  userId      String?  @map("user_id") @db.Uuid
+  displayName String   @map("display_name")
+  email       String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@map("booking_participants")
 }

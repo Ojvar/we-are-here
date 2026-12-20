@@ -93,4 +93,8 @@ export class AppConfigService {
   get payoutMinAmountMinor(): bigint {
     return BigInt(this.configService.get('PAYOUT_MIN_AMOUNT_MINOR', { infer: true }));
   }
+
+  get mapProvider(): AppEnv['MAP_PROVIDER'] {
+    return this.configService.get('MAP_PROVIDER', { infer: true });
+  }
 }

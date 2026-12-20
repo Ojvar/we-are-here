@@ -26,3 +26,4 @@ process.env.PAYMENT_MOCK_CALLBACK_SECRET =
   process.env.PAYMENT_MOCK_CALLBACK_SECRET ?? 'test-payment-callback-secret-value-32';
 process.env.PAYOUT_HOLD_SECONDS = process.env.PAYOUT_HOLD_SECONDS ?? '0';
 process.env.PAYOUT_MIN_AMOUNT_MINOR = process.env.PAYOUT_MIN_AMOUNT_MINOR ?? '1';
+process.env.MAP_PROVIDER = process.env.MAP_PROVIDER ?? 'mock';

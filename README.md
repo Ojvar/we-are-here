@@ -14,7 +14,7 @@ This repository is a pnpm + Turborepo monorepo:
 | `infra/`             | Docker Compose and local infrastructure notes |
 | `docs/adr/`          | Architecture Decision Records                 |
 
-Phase 3 delivers plans, subscriptions, and the financial foundation. Tours, bookings, live location, and chat are later phases.
+Phase 4 delivers tours, bookings, and groups on top of identity and the financial foundation. Live location and chat are later phases.
 
 ## Prerequisites
 
@@ -85,6 +85,7 @@ See [`.env.example`](./.env.example). Required API variables:
 | `PAYMENT_MOCK_CALLBACK_SECRET`     | HMAC secret for sandbox callbacks       |
 | `PAYOUT_HOLD_SECONDS`              | Hold window before earnings are payable |
 | `PAYOUT_MIN_AMOUNT_MINOR`          | Minimum payout amount in minor units    |
+| `MAP_PROVIDER`                     | `mock` sandbox adapters in Phase 4      |
 
 Never commit `.env` or real secrets.
 
@@ -96,11 +97,11 @@ Prisma schema: `apps/api/prisma/schema.prisma`
 pnpm prisma:generate
 pnpm db:migrate          # create/apply a development migration
 pnpm db:migrate:deploy   # apply existing migrations
-pnpm db:seed             # Phase 1 seed inserts no business data
+pnpm db:seed             # Registers sandbox payment providers and default tour categories
 pnpm prisma:validate
 ```
 
-The first migration enables PostGIS (`CREATE EXTENSION IF NOT EXISTS postgis;`). Phase 2 adds identity, organization, and audit tables. Phase 3 adds plans, subscriptions, payments, commissions, payouts, and the double-entry ledger.
+The first migration enables PostGIS (`CREATE EXTENSION IF NOT EXISTS postgis;`). Phase 2 adds identity, organization, and audit tables. Phase 3 adds plans, subscriptions, payments, commissions, payouts, and the double-entry ledger. Phase 4 adds tours, schedules, groups, bookings, and PostGIS meeting-point/stop geography.
 
 ## Authentication notes
 
@@ -116,6 +117,15 @@ The first migration enables PostGIS (`CREATE EXTENSION IF NOT EXISTS postgis;`).
 - `POST /api/v1/payments/checkout` starts a sandbox checkout. Iran-style callbacks use `/api/v1/payments/callbacks/iran`. International webhooks use `/api/v1/payments/webhooks/intl`.
 - Phase 3 binds `MOCK_IR` and `MOCK_INTL` only. Live Zarinpal, IDPay, and Stripe credentials are not configured.
 - Money is stored and calculated as integer minor units. Ledger entries are double-entry and immutable after finalization.
+
+## Tours, groups, and bookings notes
+
+- Leaders manage their own tours. Organization owners and admins manage organization tours. Cross-owner private reads and mutations return `403`.
+- Public discovery at `GET /api/v1/tours` returns `PUBLISHED` tours only.
+- Tour groups are separate departures. Private group details and member lists require group leadership, membership, or tour management rights.
+- Booking capacity is enforced with a PostgreSQL row lock on the tour group. Concurrent requests cannot overbook.
+- Paid bookings use `POST /api/v1/bookings/:bookingId/checkout` and the existing Phase 3 callback endpoints.
+- Map geocoding uses sandbox adapters at `GET /api/v1/maps/geocode` and `GET /api/v1/maps/reverse-geocode`. Live Neshan, Balad, Mapbox, and Google credentials are not configured.
 
 ## Tests and checks
 

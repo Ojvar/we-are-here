@@ -1,5 +1,5 @@
 /**
- * Phase 3 seed registers sandbox payment providers if the migration insert is absent.
+ * Phase 4 seed registers sandbox payment providers and default tour categories.
  * It does not insert live provider credentials, users, or commercial plan catalogs.
  */
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -26,8 +26,28 @@ async function main(): Promise<void> {
     update: { status: 'ACTIVE' },
   });
 
+  const categories = [
+    { slug: 'hiking', name: 'Hiking', description: 'Walking and trekking tours', sortOrder: 10 },
+    {
+      slug: 'cultural',
+      name: 'Cultural',
+      description: 'Heritage, city, and cultural tours',
+      sortOrder: 20,
+    },
+    { slug: 'adventure', name: 'Adventure', description: 'Outdoor adventure tours', sortOrder: 30 },
+  ];
+  for (const category of categories) {
+    await prisma.tourCategory.upsert({
+      where: { slug: category.slug },
+      create: category,
+      update: { name: category.name, description: category.description, status: 'ACTIVE' },
+    });
+  }
+
   await prisma.$disconnect();
-  process.stdout.write('Phase 3 seed: sandbox payment providers are registered.\n');
+  process.stdout.write(
+    'Phase 4 seed: sandbox payment providers and tour categories are registered.\n',
+  );
 }
 
 main().catch((error: unknown) => {

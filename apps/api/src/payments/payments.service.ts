@@ -2,15 +2,17 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
   UnauthorizedException,
+  forwardRef,
 } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { sha256Hex } from '../common/crypto/hash.js';
 import { paginated, resolvePage } from '../common/pagination.js';
 import { PrismaService } from '../database/prisma.service.js';
-import type { Payment, PaymentProviderCode, Prisma } from '../generated/prisma/client.js';
+import type { Booking, Payment, PaymentProviderCode, Prisma } from '../generated/prisma/client.js';
 import type { AuthenticatedUser } from '../identity/auth-user.js';
 import { PaymentProviderRegistry } from '../integrations/payment-provider.registry.js';
 import { CommissionsService } from '../commissions/commissions.service.js';
@@ -21,6 +23,7 @@ import {
   subtractMinorUnits,
 } from '../money/money.js';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service.js';
+import { BookingsService } from '../bookings/bookings.service.js';
 import type { CheckoutDto } from './dto/checkout.dto.js';
 import type { ListPaymentsQueryDto } from './dto/list-payments-query.dto.js';
 import type { PaymentCallbackDto } from './dto/payment-callback.dto.js';
@@ -35,6 +38,8 @@ export class PaymentsService {
     private readonly ledger: LedgerService,
     private readonly commissions: CommissionsService,
     private readonly audit: AuditService,
+    @Inject(forwardRef(() => BookingsService))
+    private readonly bookings: BookingsService,
   ) {}
 
   async checkout(user: AuthenticatedUser, dto: CheckoutDto) {
@@ -136,6 +141,95 @@ export class PaymentsService {
     return this.serialize(updated);
   }
 
+  async checkoutBooking(
+    user: AuthenticatedUser,
+    booking: Booking,
+    providerCode: 'MOCK_IR' | 'MOCK_INTL',
+    idempotencyKey: string,
+  ) {
+    const existing = await this.prisma.payment.findUnique({
+      where: { idempotencyKey },
+    });
+    if (existing) {
+      if (existing.payerUserId !== user.id) {
+        throw new ConflictException('Idempotency key is already in use');
+      }
+      return this.serialize(existing);
+    }
+
+    const existingBookingPayment = await this.prisma.payment.findUnique({
+      where: { bookingId: booking.id },
+    });
+    if (existingBookingPayment) {
+      return this.serialize(existingBookingPayment);
+    }
+
+    const providerRow = await this.prisma.paymentProvider.findUnique({
+      where: { code: providerCode },
+    });
+    if (!providerRow || providerRow.status !== 'ACTIVE') {
+      throw new BadRequestException('Payment provider is not available');
+    }
+
+    const leaderUserId = await this.bookings.resolveLeaderUserId(booking.id);
+    const adapter = this.providers.get(providerCode);
+    const payment = await this.prisma.payment.create({
+      data: {
+        providerId: providerRow.id,
+        payerUserId: user.id,
+        purpose: 'TOUR_BOOKING',
+        bookingId: booking.id,
+        leaderUserId,
+        amountMinorUnits: booking.amountMinorUnits,
+        currency: booking.currency,
+        status: 'REQUIRES_ACTION',
+        idempotencyKey,
+      },
+    });
+
+    const checkout = await adapter.createCheckout({
+      paymentId: payment.id,
+      amountMinorUnits: payment.amountMinorUnits,
+      currency: payment.currency,
+      idempotencyKey: payment.idempotencyKey,
+      description: `Tour booking ${booking.id}`,
+    });
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.payment.update({
+        where: { id: payment.id },
+        data: {
+          providerCheckoutId: checkout.providerReference,
+          checkoutUrl: checkout.redirectUrl,
+        },
+      });
+      await tx.paymentTransaction.create({
+        data: {
+          paymentId: saved.id,
+          providerId: providerRow.id,
+          type: 'CHECKOUT_CREATED',
+          status: 'REQUIRES_ACTION',
+          amountMinorUnits: saved.amountMinorUnits,
+          currency: saved.currency,
+          idempotencyKey: `checkout:${saved.id}`,
+        },
+      });
+      await this.audit.record(
+        {
+          actorUserId: user.id,
+          action: 'PAYMENT_CHECKOUT_CREATED',
+          resourceType: 'payment',
+          resourceId: saved.id,
+          metadata: { providerCode, bookingId: booking.id },
+        },
+        tx,
+      );
+      return saved;
+    });
+
+    return this.serialize(updated);
+  }
+
   async handleCallback(providerCode: PaymentProviderCode, dto: PaymentCallbackDto) {
     const adapter = this.providers.get(providerCode);
     let verified;
@@ -147,7 +241,7 @@ export class PaymentsService {
 
     const payment = await this.prisma.payment.findUnique({
       where: { providerCheckoutId: verified.providerReference },
-      include: { provider: true, subscription: { include: { plan: true } } },
+      include: { provider: true, subscription: { include: { plan: true } }, booking: true },
     });
     if (!payment || payment.provider.code !== providerCode) {
       throw new NotFoundException('Payment was not found');
@@ -219,7 +313,23 @@ export class PaymentsService {
         await this.fulfillSubscriptionPayment(tx, locked, dto);
       }
 
-      await this.postSubscriptionCapture(tx, succeeded);
+      if (locked.purpose === 'TOUR_BOOKING') {
+        await this.bookings.confirmPaidBooking(tx, succeeded);
+        const leaderUserId =
+          locked.leaderUserId ??
+          (locked.bookingId ? await this.bookings.resolveLeaderUserId(locked.bookingId) : null);
+        if (!leaderUserId) {
+          throw new BadRequestException('Paid tour bookings require a tour leader for commission');
+        }
+        await this.commissions.captureExistingPayment(
+          tx,
+          succeeded,
+          leaderUserId,
+          locked.payerUserId,
+        );
+      } else {
+        await this.postSubscriptionCapture(tx, succeeded);
+      }
 
       await this.audit.record(
         {
@@ -294,7 +404,7 @@ export class PaymentsService {
         data: { status: remaining === 0n ? 'REFUNDED' : 'PARTIALLY_REFUNDED' },
       });
 
-      if (payment.purpose === 'LEADER_EARNING') {
+      if (payment.purpose === 'LEADER_EARNING' || payment.purpose === 'TOUR_BOOKING') {
         if (remaining !== 0n) {
           throw new BadRequestException(
             'Leader earning refunds must reverse the full captured amount',
@@ -353,6 +463,10 @@ export class PaymentsService {
       return created;
     });
 
+    if (payment.purpose === 'TOUR_BOOKING') {
+      await this.bookings.releaseAfterRefund(payment.id);
+    }
+
     return this.serializeRefund(refund);
   }
 
@@ -395,6 +509,7 @@ export class PaymentsService {
       amountMinorUnits: serializeMinorUnits(payment.amountMinorUnits),
       currency: payment.currency,
       subscriptionId: payment.subscriptionId,
+      bookingId: payment.bookingId,
       organizationId: payment.organizationId,
       checkoutUrl: payment.checkoutUrl,
       providerCheckoutId: payment.providerCheckoutId,

@@ -35,7 +35,7 @@
 
 ## Phase 3 — Plans, Subscriptions, and Financial Foundation
 
-- Status: **DONE** (implementation complete; awaiting explicit approval before Phase 4)
+- Status: **DONE** (approved and merged)
 - Scope delivered:
   - Monetization schema: plans, dynamic plan features, subscriptions, subscription payments/history
   - Finance schema: payment providers, payments, transactions, refunds, versioned commission rules/snapshots, leader balances/earnings, payout requests, double-entry ledger
@@ -50,6 +50,23 @@
 - Out of scope: tours, bookings, groups, live location, chat, calls, media/memories, reviews/complaints
 - Provider limitation: live Zarinpal, IDPay, and Stripe credentials are not configured. Phase 3 uses documented sandbox adapters only.
 
+## Phase 4 — Tours, Bookings, and Groups
+
+- Status: **DONE** (implementation complete; awaiting explicit approval before Phase 5)
+- Scope delivered:
+  - Tour categories, tours, schedules/occurrences, meeting points, ordered stops, and media URL metadata
+  - Tour lifecycle `DRAFT -> PUBLISHED -> ARCHIVED` with edit rules that protect active bookings
+  - Leader-owned and organization-owned tours with resource-level authorization
+  - Public discovery for published tours with category, search, date/timezone, price, and pagination filters
+  - Separate tour groups/departures with primary/co-leaders and membership status
+  - Concurrency-safe bookings using `SELECT ... FOR UPDATE` on the tour group capacity row
+  - Paid bookings reuse Phase 3 checkout, commission snapshots, ledger posting, and leader balances
+  - Plan entitlement enforcement from stored `plan_features`
+  - Sandbox Iran and international map adapters with coordinate and IANA timezone validation
+  - ADRs 013–014, Swagger updates, unit and API tests
+- Out of scope: live location, chat, voice/video, memories/albums, reviews/complaints, full admin UI
+- Provider limitation: live Neshan, Balad, Mapbox, OpenStreetMap, and Google credentials are not configured. Phase 4 uses documented sandbox map adapters only.
+
 ## Next
 
-Phase 4 — Tours, Bookings, and Groups, after explicit approval.
+Phase 5 — Live Location and Tour Operations, after explicit approval.
