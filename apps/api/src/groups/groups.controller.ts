@@ -44,6 +44,24 @@ export class GroupsController {
     return this.groups.getById(user, groupId);
   }
 
+  @Post('tour-groups/:groupId/operations/start')
+  @ApiOperation({ summary: 'Start tour group operations and open the live tracking window' })
+  startOperations(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('groupId', new ParseUUIDPipe()) groupId: string,
+  ) {
+    return this.groups.startOperations(user, groupId);
+  }
+
+  @Post('tour-groups/:groupId/operations/end')
+  @ApiOperation({ summary: 'End tour group operations and stop live location tracking' })
+  endOperations(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('groupId', new ParseUUIDPipe()) groupId: string,
+  ) {
+    return this.groups.endOperations(user, groupId);
+  }
+
   @Patch('tour-groups/:groupId')
   @ApiOperation({ summary: 'Update a tour group lifecycle or capacity' })
   update(

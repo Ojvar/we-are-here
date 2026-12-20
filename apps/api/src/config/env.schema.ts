@@ -57,6 +57,13 @@ export const envSchema = z.object({
   PAYOUT_HOLD_SECONDS: z.coerce.number().int().min(0).max(2592000).default(259200),
   PAYOUT_MIN_AMOUNT_MINOR: z.coerce.number().int().min(1).max(1_000_000_000).default(1),
   MAP_PROVIDER: z.enum(['mock']).default('mock'),
+  LOCATION_TRACKING_PRE_START_GRACE_SECONDS: z.coerce.number().int().min(0).max(86400).default(0),
+  LOCATION_TRACKING_POST_END_GRACE_SECONDS: z.coerce.number().int().min(0).max(86400).default(0),
+  LOCATION_HISTORY_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(7),
+  LOCATION_HISTORY_RETENTION_HOURS: z.coerce.number().int().min(1).max(87600).optional(),
+  LOCATION_ALERT_COOLDOWN_SECONDS: z.coerce.number().int().min(0).max(86400).default(300),
+  LOCATION_STALE_SIGNAL_SECONDS: z.coerce.number().int().min(30).max(86400).default(180),
+  LOCATION_DEFAULT_CHECKPOINT_RADIUS_METERS: z.coerce.number().int().min(5).max(5000).default(50),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

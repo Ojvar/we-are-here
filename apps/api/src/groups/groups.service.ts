@@ -158,6 +158,9 @@ export class GroupsService {
       },
       include: { leaders: true },
     });
+    if (updated.status === 'COMPLETED' || updated.status === 'CANCELED') {
+      await this.prisma.memberCurrentLocation.deleteMany({ where: { tourGroupId: groupId } });
+    }
     await this.audit.record({
       actorUserId: user.id,
       action: 'TOUR_GROUP_UPDATED',
@@ -261,6 +264,49 @@ export class GroupsService {
       bookingId: updated.bookingId,
       status: updated.status,
     };
+  }
+
+  async startOperations(user: AuthenticatedUser, groupId: string) {
+    const group = await this.groupAuthz.requireGroup(groupId);
+    await this.groupAuthz.requireManage(user, group);
+    if (group.status !== 'OPEN' && group.status !== 'FULL') {
+      throw new ConflictException('Tour group operations can start only from OPEN or FULL');
+    }
+    await this.prisma.tourGroup.update({
+      where: { id: groupId },
+      data: { status: 'IN_PROGRESS' },
+    });
+    await this.audit.record({
+      actorUserId: user.id,
+      action: 'TOUR_GROUP_STARTED',
+      resourceType: 'tour_group',
+      resourceId: groupId,
+      ...(group.tour.organizationId ? { organizationId: group.tour.organizationId } : {}),
+    });
+    return this.getById(user, groupId);
+  }
+
+  async endOperations(user: AuthenticatedUser, groupId: string) {
+    const group = await this.groupAuthz.requireGroup(groupId);
+    await this.groupAuthz.requireManage(user, group);
+    if (group.status !== 'IN_PROGRESS') {
+      throw new ConflictException('Tour group operations can end only while IN_PROGRESS');
+    }
+    await this.prisma.$transaction(async (tx) => {
+      await tx.tourGroup.update({
+        where: { id: groupId },
+        data: { status: 'COMPLETED' },
+      });
+      await tx.memberCurrentLocation.deleteMany({ where: { tourGroupId: groupId } });
+    });
+    await this.audit.record({
+      actorUserId: user.id,
+      action: 'TOUR_GROUP_ENDED',
+      resourceType: 'tour_group',
+      resourceId: groupId,
+      ...(group.tour.organizationId ? { organizationId: group.tour.organizationId } : {}),
+    });
+    return this.getById(user, groupId);
   }
 
   serialize(

@@ -97,4 +97,38 @@ export class AppConfigService {
   get mapProvider(): AppEnv['MAP_PROVIDER'] {
     return this.configService.get('MAP_PROVIDER', { infer: true });
   }
+
+  get locationTrackingPreStartGraceSeconds(): number {
+    return this.configService.get('LOCATION_TRACKING_PRE_START_GRACE_SECONDS', { infer: true });
+  }
+
+  get locationTrackingPostEndGraceSeconds(): number {
+    return this.configService.get('LOCATION_TRACKING_POST_END_GRACE_SECONDS', { infer: true });
+  }
+
+  get locationHistoryRetentionMs(): number {
+    const hours = this.configService.get('LOCATION_HISTORY_RETENTION_HOURS', { infer: true });
+    if (hours !== undefined) {
+      return hours * 60 * 60 * 1000;
+    }
+    return (
+      this.configService.get('LOCATION_HISTORY_RETENTION_DAYS', { infer: true }) *
+      24 *
+      60 *
+      60 *
+      1000
+    );
+  }
+
+  get locationAlertCooldownSeconds(): number {
+    return this.configService.get('LOCATION_ALERT_COOLDOWN_SECONDS', { infer: true });
+  }
+
+  get locationStaleSignalSeconds(): number {
+    return this.configService.get('LOCATION_STALE_SIGNAL_SECONDS', { infer: true });
+  }
+
+  get locationDefaultCheckpointRadiusMeters(): number {
+    return this.configService.get('LOCATION_DEFAULT_CHECKPOINT_RADIUS_METERS', { infer: true });
+  }
 }

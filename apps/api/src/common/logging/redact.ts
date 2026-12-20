@@ -21,6 +21,24 @@ export const SENSITIVE_LOG_PATHS = [
   'req.headers.cookie',
   'req.headers["set-cookie"]',
   'res.headers["set-cookie"]',
+  'latitude',
+  'longitude',
+  'accuracy',
+  'accuracyMeters',
+  'heading',
+  'headingDegrees',
+  'speed',
+  'speedMps',
+  'coordinates',
+  '*.latitude',
+  '*.longitude',
+  '*.accuracy',
+  '*.accuracyMeters',
+  '*.heading',
+  '*.headingDegrees',
+  '*.speed',
+  '*.speedMps',
+  '*.coordinates',
 ] as const;
 
 export function redactSensitive<T>(value: T): T {
@@ -54,6 +72,15 @@ function isSensitiveKey(key: string): boolean {
     normalized.includes('secret') ||
     normalized.includes('cookie') ||
     normalized === 'code' ||
-    normalized.endsWith('codehash')
+    normalized.endsWith('codehash') ||
+    normalized === 'latitude' ||
+    normalized === 'longitude' ||
+    normalized === 'coordinates' ||
+    normalized === 'accuracy' ||
+    normalized === 'accuracymeters' ||
+    normalized === 'heading' ||
+    normalized === 'headingdegrees' ||
+    normalized === 'speed' ||
+    normalized === 'speedmps'
   );
 }

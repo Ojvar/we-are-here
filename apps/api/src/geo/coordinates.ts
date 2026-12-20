@@ -45,3 +45,25 @@ export function assertIanaTimezone(timezone: string): string {
 export function decimalToNumber(value: { toString(): string } | number): number {
   return typeof value === 'number' ? value : Number(value.toString());
 }
+
+const EARTH_RADIUS_METERS = 6_371_000;
+
+export function haversineDistanceMeters(
+  fromLatitude: number,
+  fromLongitude: number,
+  toLatitude: number,
+  toLongitude: number,
+): number {
+  const fromLatRad = toRadians(fromLatitude);
+  const toLatRad = toRadians(toLatitude);
+  const deltaLat = toRadians(toLatitude - fromLatitude);
+  const deltaLng = toRadians(toLongitude - fromLongitude);
+  const haversine =
+    Math.sin(deltaLat / 2) ** 2 +
+    Math.cos(fromLatRad) * Math.cos(toLatRad) * Math.sin(deltaLng / 2) ** 2;
+  return 2 * EARTH_RADIUS_METERS * Math.asin(Math.min(1, Math.sqrt(haversine)));
+}
+
+function toRadians(degrees: number): number {
+  return (degrees * Math.PI) / 180;
+}

@@ -4,6 +4,7 @@ import {
   assertIanaTimezone,
   assertLatitude,
   assertLongitude,
+  haversineDistanceMeters,
 } from './coordinates.js';
 
 describe('coordinate and timezone validation', () => {
@@ -19,6 +20,13 @@ describe('coordinate and timezone validation', () => {
     expect(() => assertLatitude(-90.1)).toThrow(BadRequestException);
     expect(() => assertLongitude(180.1)).toThrow(BadRequestException);
     expect(() => assertLongitude(-180.1)).toThrow(BadRequestException);
+  });
+
+  it('computes a short Haversine distance in meters', () => {
+    const nearby = haversineDistanceMeters(35.6892, 51.389, 35.6893, 51.389);
+    expect(nearby).toBeGreaterThan(5);
+    expect(nearby).toBeLessThan(20);
+    expect(haversineDistanceMeters(35.6892, 51.389, 35.6892, 51.389)).toBe(0);
   });
 
   it('rejects invalid timezone identifiers', () => {
