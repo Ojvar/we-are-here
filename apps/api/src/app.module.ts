@@ -1,7 +1,14 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
+import { AdminModule } from './admin/admin.module.js';
 import { AuditModule } from './audit/audit.module.js';
+import { CommissionsModule } from './commissions/commissions.module.js';
+import { LedgerModule } from './ledger/ledger.module.js';
+import { PaymentsModule } from './payments/payments.module.js';
+import { PayoutsModule } from './payouts/payouts.module.js';
+import { PlansModule } from './plans/plans.module.js';
+import { SubscriptionsModule } from './subscriptions/subscriptions.module.js';
 import { SENSITIVE_LOG_PATHS } from './common/logging/redact.js';
 import { resolveCorrelationId } from './common/middleware/correlation-id.js';
 import { AppConfigModule } from './config/config.module.js';
@@ -42,6 +49,13 @@ import { UsersModule } from './users/users.module.js';
     IdentityModule,
     UsersModule,
     OrganizationsModule,
+    PlansModule,
+    SubscriptionsModule,
+    LedgerModule,
+    PaymentsModule,
+    CommissionsModule,
+    PayoutsModule,
+    AdminModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

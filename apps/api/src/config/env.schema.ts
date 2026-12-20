@@ -50,6 +50,12 @@ export const envSchema = z.object({
   VERIFICATION_CODE_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(600),
   VERIFICATION_PROVIDER: z.enum(['mock']).default('mock'),
   VERIFICATION_MOCK_OUTBOX_ENABLED: booleanFromString.default(false),
+  PAYMENT_PROVIDER: z.enum(['mock']).default('mock'),
+  PAYMENT_MOCK_CALLBACK_SECRET: z
+    .string()
+    .min(32, 'PAYMENT_MOCK_CALLBACK_SECRET must be at least 32 characters'),
+  PAYOUT_HOLD_SECONDS: z.coerce.number().int().min(0).max(2592000).default(259200),
+  PAYOUT_MIN_AMOUNT_MINOR: z.coerce.number().int().min(1).max(1_000_000_000).default(1),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
@@ -66,6 +72,12 @@ export function parseEnv(raw: Record<string, unknown>): AppEnv {
   if (result.data.NODE_ENV === 'production' && result.data.VERIFICATION_MOCK_OUTBOX_ENABLED) {
     throw new Error(
       'Invalid environment configuration: VERIFICATION_MOCK_OUTBOX_ENABLED cannot be true in production',
+    );
+  }
+
+  if (result.data.NODE_ENV === 'production' && result.data.PAYMENT_PROVIDER === 'mock') {
+    throw new Error(
+      'Invalid environment configuration: PAYMENT_PROVIDER=mock is a sandbox adapter and cannot be used in production',
     );
   }
 

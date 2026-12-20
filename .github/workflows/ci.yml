@@ -54,6 +54,10 @@ jobs:
       VERIFICATION_CODE_TTL_SECONDS: 600
       VERIFICATION_PROVIDER: mock
       VERIFICATION_MOCK_OUTBOX_ENABLED: true
+      PAYMENT_PROVIDER: mock
+      PAYMENT_MOCK_CALLBACK_SECRET: ci-payment-callback-secret-value-32
+      PAYOUT_HOLD_SECONDS: 0
+      PAYOUT_MIN_AMOUNT_MINOR: 1
     steps:
       - name: Checkout
         uses: actions/checkout@v4

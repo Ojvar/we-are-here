@@ -98,6 +98,154 @@ enum AuditAction {
   ORGANIZATION_MEMBER_ACCEPTED
   ORGANIZATION_MEMBER_ROLE_UPDATED
   ORGANIZATION_MEMBER_REMOVED
+  PLAN_CREATED
+  PLAN_UPDATED
+  PLAN_FEATURE_UPSERTED
+  SUBSCRIPTION_CREATED
+  SUBSCRIPTION_ACTIVATED
+  SUBSCRIPTION_UPGRADED
+  SUBSCRIPTION_CANCELED
+  SUBSCRIPTION_RENEWED
+  PAYMENT_CHECKOUT_CREATED
+  PAYMENT_CALLBACK_PROCESSED
+  PAYMENT_REFUNDED
+  COMMISSION_RULE_CREATED
+  COMMISSION_RULE_SUPERSEDED
+  LEDGER_JOURNAL_POSTED
+  LEDGER_JOURNAL_REVERSED
+  PAYOUT_REQUESTED
+  PAYOUT_STATUS_CHANGED
+  LEADER_EARNING_RECORDED
+}
+
+enum PlanAudience {
+  TOUR_LEADER
+  ORGANIZATION
+  BOTH
+}
+
+enum PlanBillingInterval {
+  MONTHLY
+  YEARLY
+}
+
+enum PlanStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum PlanFeatureValueType {
+  BOOLEAN
+  INTEGER
+  STRING
+}
+
+enum SubscriptionSubscriberType {
+  TOUR_LEADER
+  ORGANIZATION
+}
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  EXPIRED
+}
+
+enum SubscriptionHistoryAction {
+  CREATED
+  ACTIVATED
+  UPGRADED
+  RENEWED
+  CANCELED
+  EXPIRED
+  PAYMENT_FAILED
+}
+
+enum PaymentProviderCode {
+  MOCK_IR
+  MOCK_INTL
+  ZARINPAL
+  IDPAY
+  STRIPE
+}
+
+enum PaymentProviderStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum PaymentPurpose {
+  SUBSCRIPTION
+  LEADER_EARNING
+}
+
+enum PaymentStatus {
+  PENDING
+  REQUIRES_ACTION
+  SUCCEEDED
+  FAILED
+  CANCELED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum PaymentTransactionType {
+  CHECKOUT_CREATED
+  CALLBACK_RECEIVED
+  VERIFY_SUCCEEDED
+  VERIFY_FAILED
+  REFUND
+}
+
+enum RefundStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+enum CommissionRuleStatus {
+  DRAFT
+  ACTIVE
+  SUPERSEDED
+}
+
+enum LedgerAccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  REVENUE
+  EXPENSE
+}
+
+enum LedgerDirection {
+  DEBIT
+  CREDIT
+}
+
+enum LedgerEntryStatus {
+  FINALIZED
+}
+
+enum LedgerJournalStatus {
+  FINALIZED
+  REVERSED
+}
+
+enum PayoutRequestStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  PAID
+  CANCELED
+}
+
+enum LeaderEarningStatus {
+  PENDING_HOLD
+  AVAILABLE
+  REVERSED
 }
 
 model User {
@@ -123,6 +271,13 @@ model User {
   organizationMemberships OrganizationMember[]     @relation("OrganizationMemberUser")
   invitedMemberships      OrganizationMember[]     @relation("OrganizationMemberInviter")
   auditLogs               AuditLog[]               @relation("AuditActor")
+  leaderSubscriptions     Subscription[]           @relation("LeaderSubscriptions")
+  payments                Payment[]                @relation("PaymentPayer")
+  leaderBalances          LeaderBalance[]
+  payoutRequests          PayoutRequest[]
+  commissionTransactions  CommissionTransaction[]  @relation("CommissionLeader")
+  leaderEarnings          LeaderEarning[]
+  subscriptionHistory     SubscriptionHistory[]    @relation("SubscriptionHistoryActor")
 
   @@index([status])
   @@map("users")
@@ -242,9 +397,11 @@ model Organization {
   createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  createdBy User                 @relation("OrganizationCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
-  members   OrganizationMember[]
-  auditLogs AuditLog[]
+  createdBy     User                 @relation("OrganizationCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  members       OrganizationMember[]
+  auditLogs     AuditLog[]
+  subscriptions Subscription[]
+  payments      Payment[]
 
   @@index([status])
   @@map("organizations")
@@ -292,4 +449,359 @@ model AuditLog {
   @@index([organizationId, createdAt])
   @@index([resourceType, resourceId])
   @@map("audit_logs")
+}
+
+model Plan {
+  id               String              @id @default(uuid()) @db.Uuid
+  code             String              @unique
+  name             String
+  description      String?
+  audience         PlanAudience
+  billingInterval  PlanBillingInterval @map("billing_interval")
+  priceMinorUnits  BigInt              @map("price_minor_units")
+  currency         String              @db.Char(3)
+  status           PlanStatus          @default(DRAFT)
+  sortOrder        Int                 @default(0) @map("sort_order")
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  features      PlanFeature[]
+  subscriptions Subscription[]
+  historyFrom   SubscriptionHistory[] @relation("HistoryFromPlan")
+  historyTo     SubscriptionHistory[] @relation("HistoryToPlan")
+
+  @@index([status, audience])
+  @@map("plans")
+}
+
+model PlanFeature {
+  id           String               @id @default(uuid()) @db.Uuid
+  planId       String               @map("plan_id") @db.Uuid
+  featureKey   String               @map("feature_key")
+  valueType    PlanFeatureValueType @map("value_type")
+  booleanValue Boolean?             @map("boolean_value")
+  integerValue BigInt?              @map("integer_value")
+  stringValue  String?              @map("string_value")
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  plan Plan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, featureKey])
+  @@index([featureKey])
+  @@map("plan_features")
+}
+
+model Subscription {
+  id                   String                      @id @default(uuid()) @db.Uuid
+  planId               String                      @map("plan_id") @db.Uuid
+  subscriberType       SubscriptionSubscriberType  @map("subscriber_type")
+  subscriberUserId     String?                     @map("subscriber_user_id") @db.Uuid
+  organizationId       String?                     @map("organization_id") @db.Uuid
+  status               SubscriptionStatus          @default(PENDING)
+  currentPeriodStart   DateTime?                   @map("current_period_start") @db.Timestamptz(3)
+  currentPeriodEnd     DateTime?                   @map("current_period_end") @db.Timestamptz(3)
+  cancelAtPeriodEnd    Boolean                     @default(false) @map("cancel_at_period_end")
+  canceledAt           DateTime?                   @map("canceled_at") @db.Timestamptz(3)
+  activatedAt          DateTime?                   @map("activated_at") @db.Timestamptz(3)
+  createdAt            DateTime                    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  plan         Plan                   @relation(fields: [planId], references: [id], onDelete: Restrict)
+  subscriber   User?                  @relation("LeaderSubscriptions", fields: [subscriberUserId], references: [id], onDelete: Restrict)
+  organization Organization?          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  payments     SubscriptionPayment[]
+  history      SubscriptionHistory[]
+  checkoutPayments Payment[]
+
+  @@index([subscriberUserId, status])
+  @@index([organizationId, status])
+  @@index([planId, status])
+  @@map("subscriptions")
+}
+
+model SubscriptionPayment {
+  id               String   @id @default(uuid()) @db.Uuid
+  subscriptionId   String   @map("subscription_id") @db.Uuid
+  paymentId        String   @unique @map("payment_id") @db.Uuid
+  amountMinorUnits BigInt   @map("amount_minor_units")
+  currency         String   @db.Char(3)
+  periodStart      DateTime @map("period_start") @db.Timestamptz(3)
+  periodEnd        DateTime @map("period_end") @db.Timestamptz(3)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  payment      Payment      @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([subscriptionId, createdAt])
+  @@map("subscription_payments")
+}
+
+model SubscriptionHistory {
+  id             String                     @id @default(uuid()) @db.Uuid
+  subscriptionId String                     @map("subscription_id") @db.Uuid
+  action         SubscriptionHistoryAction
+  fromStatus     SubscriptionStatus?        @map("from_status")
+  toStatus       SubscriptionStatus         @map("to_status")
+  fromPlanId     String?                    @map("from_plan_id") @db.Uuid
+  toPlanId       String?                    @map("to_plan_id") @db.Uuid
+  actorUserId    String?                    @map("actor_user_id") @db.Uuid
+  metadata       Json?
+  createdAt      DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  fromPlan     Plan?        @relation("HistoryFromPlan", fields: [fromPlanId], references: [id], onDelete: SetNull)
+  toPlan       Plan?        @relation("HistoryToPlan", fields: [toPlanId], references: [id], onDelete: SetNull)
+  actor        User?        @relation("SubscriptionHistoryActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([subscriptionId, createdAt])
+  @@map("subscription_history")
+}
+
+model PaymentProvider {
+  id        String                 @id @default(uuid()) @db.Uuid
+  code      PaymentProviderCode    @unique
+  market    String
+  status    PaymentProviderStatus  @default(ACTIVE)
+  createdAt DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  payments     Payment[]
+  transactions PaymentTransaction[]
+
+  @@map("payment_providers")
+}
+
+model Payment {
+  id                   String         @id @default(uuid()) @db.Uuid
+  providerId           String         @map("provider_id") @db.Uuid
+  payerUserId          String         @map("payer_user_id") @db.Uuid
+  organizationId       String?        @map("organization_id") @db.Uuid
+  subscriptionId       String?        @map("subscription_id") @db.Uuid
+  leaderUserId         String?        @map("leader_user_id") @db.Uuid
+  purpose              PaymentPurpose
+  amountMinorUnits     BigInt         @map("amount_minor_units")
+  currency             String         @db.Char(3)
+  status               PaymentStatus  @default(PENDING)
+  idempotencyKey       String         @unique @map("idempotency_key")
+  providerCheckoutId   String?        @unique @map("provider_checkout_id")
+  checkoutUrl          String?        @map("checkout_url")
+  createdAt            DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  provider             PaymentProvider         @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  payer                User                    @relation("PaymentPayer", fields: [payerUserId], references: [id], onDelete: Restrict)
+  organization         Organization?           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  subscription         Subscription?           @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  transactions         PaymentTransaction[]
+  refunds              Refund[]
+  subscriptionPayment  SubscriptionPayment?
+  commissionTransaction CommissionTransaction?
+  ledgerJournals       LedgerJournal[]
+  leaderEarning        LeaderEarning?
+
+  @@index([payerUserId, createdAt])
+  @@index([status, createdAt])
+  @@index([subscriptionId])
+  @@map("payments")
+}
+
+model PaymentTransaction {
+  id                     String                  @id @default(uuid()) @db.Uuid
+  paymentId              String                  @map("payment_id") @db.Uuid
+  providerId             String                  @map("provider_id") @db.Uuid
+  providerTransactionId  String?                 @map("provider_transaction_id")
+  type                   PaymentTransactionType
+  status                 PaymentStatus
+  amountMinorUnits       BigInt                  @map("amount_minor_units")
+  currency               String                  @db.Char(3)
+  payloadHash            String?                 @map("payload_hash")
+  idempotencyKey         String                  @unique @map("idempotency_key")
+  createdAt              DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  payment  Payment         @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  provider PaymentProvider @relation(fields: [providerId], references: [id], onDelete: Restrict)
+
+  @@unique([providerId, providerTransactionId])
+  @@index([paymentId, createdAt])
+  @@map("payment_transactions")
+}
+
+model Refund {
+  id                String       @id @default(uuid()) @db.Uuid
+  paymentId         String       @map("payment_id") @db.Uuid
+  amountMinorUnits  BigInt       @map("amount_minor_units")
+  currency          String       @db.Char(3)
+  status            RefundStatus @default(PENDING)
+  reason            String?
+  idempotencyKey    String       @unique @map("idempotency_key")
+  providerRefundId  String?      @unique @map("provider_refund_id")
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  payment        Payment         @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  ledgerJournals LedgerJournal[]
+
+  @@index([paymentId, createdAt])
+  @@map("refunds")
+}
+
+model CommissionRule {
+  id                   String                @id @default(uuid()) @db.Uuid
+  code                 String
+  version              Int
+  status               CommissionRuleStatus  @default(DRAFT)
+  percentBps           Int                   @map("percent_bps")
+  fixedFeeMinorUnits   BigInt                @map("fixed_fee_minor_units")
+  currency             String                @db.Char(3)
+  effectiveFrom        DateTime              @map("effective_from") @db.Timestamptz(3)
+  effectiveTo          DateTime?             @map("effective_to") @db.Timestamptz(3)
+  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  transactions CommissionTransaction[]
+
+  @@unique([code, version])
+  @@index([code, status])
+  @@map("commission_rules")
+}
+
+model CommissionTransaction {
+  id                         String   @id @default(uuid()) @db.Uuid
+  paymentId                  String   @unique @map("payment_id") @db.Uuid
+  commissionRuleId           String   @map("commission_rule_id") @db.Uuid
+  leaderUserId               String   @map("leader_user_id") @db.Uuid
+  ruleSnapshot               Json     @map("rule_snapshot")
+  grossAmountMinorUnits      BigInt   @map("gross_amount_minor_units")
+  commissionAmountMinorUnits BigInt   @map("commission_amount_minor_units")
+  netAmountMinorUnits        BigInt   @map("net_amount_minor_units")
+  currency                   String   @db.Char(3)
+  createdAt                  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  payment        Payment          @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  commissionRule CommissionRule   @relation(fields: [commissionRuleId], references: [id], onDelete: Restrict)
+  leader         User             @relation("CommissionLeader", fields: [leaderUserId], references: [id], onDelete: Restrict)
+  ledgerJournals LedgerJournal[]
+  leaderEarning  LeaderEarning?
+
+  @@index([leaderUserId, createdAt])
+  @@map("commission_transactions")
+}
+
+model LedgerAccount {
+  id          String            @id @default(uuid()) @db.Uuid
+  code        String            @unique
+  name        String
+  type        LedgerAccountType
+  currency    String            @db.Char(3)
+  ownerUserId String?           @map("owner_user_id") @db.Uuid
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  entries FinancialLedger[]
+
+  @@index([type, currency])
+  @@map("ledger_accounts")
+}
+
+model LedgerJournal {
+  id                 String               @id @default(uuid()) @db.Uuid
+  status             LedgerJournalStatus  @default(FINALIZED)
+  currency           String               @db.Char(3)
+  description        String
+  idempotencyKey     String               @unique @map("idempotency_key")
+  paymentId          String?              @map("payment_id") @db.Uuid
+  refundId           String?              @map("refund_id") @db.Uuid
+  payoutRequestId    String?              @map("payout_request_id") @db.Uuid
+  commissionTransactionId String?         @map("commission_transaction_id") @db.Uuid
+  reversesJournalId  String?              @unique @map("reverses_journal_id") @db.Uuid
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  finalizedAt        DateTime             @default(now()) @map("finalized_at") @db.Timestamptz(3)
+
+  payment               Payment?                @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  refund                Refund?                 @relation(fields: [refundId], references: [id], onDelete: Restrict)
+  payoutRequest         PayoutRequest?          @relation(fields: [payoutRequestId], references: [id], onDelete: Restrict)
+  commissionTransaction CommissionTransaction?  @relation(fields: [commissionTransactionId], references: [id], onDelete: Restrict)
+  reversesJournal       LedgerJournal?          @relation("JournalReversal", fields: [reversesJournalId], references: [id], onDelete: Restrict)
+  reversedBy            LedgerJournal?          @relation("JournalReversal")
+  entries               FinancialLedger[]
+
+  @@index([paymentId])
+  @@index([createdAt])
+  @@map("ledger_journals")
+}
+
+model FinancialLedger {
+  id               String            @id @default(uuid()) @db.Uuid
+  journalId        String            @map("journal_id") @db.Uuid
+  accountId        String            @map("account_id") @db.Uuid
+  direction        LedgerDirection
+  amountMinorUnits BigInt            @map("amount_minor_units")
+  currency         String            @db.Char(3)
+  status           LedgerEntryStatus @default(FINALIZED)
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  journal LedgerJournal @relation(fields: [journalId], references: [id], onDelete: Restrict)
+  account LedgerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([journalId])
+  @@index([accountId, createdAt])
+  @@map("financial_ledger")
+}
+
+model LeaderBalance {
+  id                     String   @id @default(uuid()) @db.Uuid
+  leaderUserId           String   @map("leader_user_id") @db.Uuid
+  currency               String   @db.Char(3)
+  pendingMinorUnits      BigInt   @default(0) @map("pending_minor_units")
+  availableMinorUnits    BigInt   @default(0) @map("available_minor_units")
+  reservedMinorUnits     BigInt   @default(0) @map("reserved_minor_units")
+  paidOutMinorUnits      BigInt   @default(0) @map("paid_out_minor_units")
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  leader User @relation(fields: [leaderUserId], references: [id], onDelete: Restrict)
+
+  @@unique([leaderUserId, currency])
+  @@map("leader_balances")
+}
+
+model LeaderEarning {
+  id                       String               @id @default(uuid()) @db.Uuid
+  leaderUserId             String               @map("leader_user_id") @db.Uuid
+  paymentId                String               @unique @map("payment_id") @db.Uuid
+  commissionTransactionId  String               @unique @map("commission_transaction_id") @db.Uuid
+  currency                 String               @db.Char(3)
+  netAmountMinorUnits      BigInt               @map("net_amount_minor_units")
+  status                   LeaderEarningStatus  @default(PENDING_HOLD)
+  availableAt              DateTime             @map("available_at") @db.Timestamptz(3)
+  createdAt                DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  leader                 User                   @relation(fields: [leaderUserId], references: [id], onDelete: Restrict)
+  payment                Payment                @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  commissionTransaction  CommissionTransaction  @relation(fields: [commissionTransactionId], references: [id], onDelete: Restrict)
+
+  @@index([leaderUserId, status, availableAt])
+  @@map("leader_earnings")
+}
+
+model PayoutRequest {
+  id               String               @id @default(uuid()) @db.Uuid
+  leaderUserId     String               @map("leader_user_id") @db.Uuid
+  amountMinorUnits BigInt               @map("amount_minor_units")
+  currency         String               @db.Char(3)
+  status           PayoutRequestStatus  @default(REQUESTED)
+  idempotencyKey   String               @unique @map("idempotency_key")
+  rejectionReason  String?              @map("rejection_reason")
+  reviewedByUserId String?              @map("reviewed_by_user_id") @db.Uuid
+  reviewedAt       DateTime?            @map("reviewed_at") @db.Timestamptz(3)
+  paidAt           DateTime?            @map("paid_at") @db.Timestamptz(3)
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  leader         User            @relation(fields: [leaderUserId], references: [id], onDelete: Restrict)
+  ledgerJournals LedgerJournal[]
+
+  @@index([leaderUserId, status])
+  @@index([status, createdAt])
+  @@map("payout_requests")
 }
