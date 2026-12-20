@@ -1,12 +1,19 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
+import { AuditModule } from './audit/audit.module.js';
 import { SENSITIVE_LOG_PATHS } from './common/logging/redact.js';
 import { resolveCorrelationId } from './common/middleware/correlation-id.js';
 import { AppConfigModule } from './config/config.module.js';
 import { AppConfigService } from './config/app-config.service.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
+import { IdentityModule } from './identity/identity.module.js';
+import { JwtAuthGuard } from './identity/guards/jwt-auth.guard.js';
+import { RolesGuard } from './identity/guards/roles.guard.js';
 import { IntegrationsModule } from './integrations/integrations.module.js';
+import { OrganizationsModule } from './organizations/organizations.module.js';
+import { UsersModule } from './users/users.module.js';
 
 @Module({
   imports: [
@@ -31,6 +38,14 @@ import { IntegrationsModule } from './integrations/integrations.module.js';
     DatabaseModule,
     HealthModule,
     IntegrationsModule,
+    AuditModule,
+    IdentityModule,
+    UsersModule,
+    OrganizationsModule,
+  ],
+  providers: [
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })
 export class AppModule {}

@@ -7,9 +7,11 @@ import {
 } from '@nestjs/swagger';
 import type { LivenessResponse, ReadinessResponse } from '@wearehere/contracts';
 import type { Response } from 'express';
+import { Public } from '../identity/decorators/public.decorator.js';
 import { HealthService } from './health.service.js';
 
 @ApiTags('health')
+@Public()
 @Controller()
 export class HealthController {
   constructor(private readonly healthService: HealthService) {}

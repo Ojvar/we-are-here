@@ -46,6 +46,14 @@ jobs:
       SWAGGER_ENABLED: true
       APP_MARKET: BOTH
       SHUTDOWN_TIMEOUT_MS: 10000
+      JWT_ACCESS_SECRET: ci-jwt-access-secret-value-32chars
+      JWT_ACCESS_TTL_SECONDS: 900
+      JWT_REFRESH_TTL_SECONDS: 2592000
+      AUTH_RATE_LIMIT_WINDOW_SECONDS: 900
+      AUTH_RATE_LIMIT_MAX_ATTEMPTS: 100
+      VERIFICATION_CODE_TTL_SECONDS: 600
+      VERIFICATION_PROVIDER: mock
+      VERIFICATION_MOCK_OUTBOX_ENABLED: true
     steps:
       - name: Checkout
         uses: actions/checkout@v4

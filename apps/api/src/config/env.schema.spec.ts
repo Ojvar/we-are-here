@@ -10,6 +10,14 @@ const validEnv = {
   SWAGGER_ENABLED: 'true',
   APP_MARKET: 'BOTH',
   SHUTDOWN_TIMEOUT_MS: '10000',
+  JWT_ACCESS_SECRET: 'test-jwt-access-secret-value-32chars',
+  JWT_ACCESS_TTL_SECONDS: '900',
+  JWT_REFRESH_TTL_SECONDS: '2592000',
+  AUTH_RATE_LIMIT_WINDOW_SECONDS: '900',
+  AUTH_RATE_LIMIT_MAX_ATTEMPTS: '10',
+  VERIFICATION_CODE_TTL_SECONDS: '600',
+  VERIFICATION_PROVIDER: 'mock',
+  VERIFICATION_MOCK_OUTBOX_ENABLED: 'true',
 };
 
 describe('parseEnv', () => {
@@ -35,6 +43,22 @@ describe('parseEnv', () => {
 
   it('rejects an unknown market selection', () => {
     expect(() => parseEnv({ ...validEnv, APP_MARKET: 'MARS' })).toThrow(/APP_MARKET/);
+  });
+
+  it('fails fast when JWT_ACCESS_SECRET is too short', () => {
+    expect(() => parseEnv({ ...validEnv, JWT_ACCESS_SECRET: 'too-short' })).toThrow(
+      /JWT_ACCESS_SECRET/,
+    );
+  });
+
+  it('rejects enabling the mock verification outbox in production', () => {
+    expect(() =>
+      parseEnv({
+        ...validEnv,
+        NODE_ENV: 'production',
+        VERIFICATION_MOCK_OUTBOX_ENABLED: 'true',
+      }),
+    ).toThrow(/VERIFICATION_MOCK_OUTBOX_ENABLED/);
   });
 });
 

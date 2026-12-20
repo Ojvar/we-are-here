@@ -108,6 +108,9 @@ function mapStatusToCode(statusCode: number): string {
   if (statusCode === HttpStatus.SERVICE_UNAVAILABLE) {
     return API_ERROR_CODES.SERVICE_UNAVAILABLE;
   }
+  if (statusCode === HttpStatus.TOO_MANY_REQUESTS) {
+    return API_ERROR_CODES.RATE_LIMITED;
+  }
   if (statusCode >= 500) {
     return API_ERROR_CODES.INTERNAL_ERROR;
   }

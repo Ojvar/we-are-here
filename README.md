@@ -14,7 +14,7 @@ This repository is a pnpm + Turborepo monorepo:
 | `infra/`             | Docker Compose and local infrastructure notes |
 | `docs/adr/`          | Architecture Decision Records                 |
 
-Phase 1 delivers the engineering baseline only. Authentication, tours, bookings, live location, and chat are later phases.
+Phase 2 delivers identity, accounts, and organizations. Tours, bookings, live location, payments, and chat are later phases.
 
 ## Prerequisites
 
@@ -62,17 +62,25 @@ pnpm --filter @wearehere/admin dev
 
 See [`.env.example`](./.env.example). Required API variables:
 
-| Variable              | Purpose                                |
-| --------------------- | -------------------------------------- |
-| `NODE_ENV`            | `development`, `test`, or `production` |
-| `PORT`                | API listen port                        |
-| `LOG_LEVEL`           | Pino log level                         |
-| `DATABASE_URL`        | PostgreSQL connection string           |
-| `REDIS_URL`           | Redis connection string                |
-| `CORS_ORIGINS`        | Comma-separated browser origins        |
-| `SWAGGER_ENABLED`     | Serve `/docs` when true                |
-| `APP_MARKET`          | `IR`, `INTL`, or `BOTH`                |
-| `SHUTDOWN_TIMEOUT_MS` | Graceful shutdown budget               |
+| Variable                           | Purpose                                |
+| ---------------------------------- | -------------------------------------- |
+| `NODE_ENV`                         | `development`, `test`, or `production` |
+| `PORT`                             | API listen port                        |
+| `LOG_LEVEL`                        | Pino log level                         |
+| `DATABASE_URL`                     | PostgreSQL connection string           |
+| `REDIS_URL`                        | Redis connection string                |
+| `CORS_ORIGINS`                     | Comma-separated browser origins        |
+| `SWAGGER_ENABLED`                  | Serve `/docs` when true                |
+| `APP_MARKET`                       | `IR`, `INTL`, or `BOTH`                |
+| `SHUTDOWN_TIMEOUT_MS`              | Graceful shutdown budget               |
+| `JWT_ACCESS_SECRET`                | HMAC secret for access tokens          |
+| `JWT_ACCESS_TTL_SECONDS`           | Access-token lifetime                  |
+| `JWT_REFRESH_TTL_SECONDS`          | Refresh-token lifetime                 |
+| `AUTH_RATE_LIMIT_WINDOW_SECONDS`   | Auth rate-limit window                 |
+| `AUTH_RATE_LIMIT_MAX_ATTEMPTS`     | Auth attempts per window               |
+| `VERIFICATION_CODE_TTL_SECONDS`    | Verification code lifetime             |
+| `VERIFICATION_PROVIDER`            | `mock` in Phase 2                      |
+| `VERIFICATION_MOCK_OUTBOX_ENABLED` | Dev/test mock outbox                   |
 
 Never commit `.env` or real secrets.
 
@@ -88,7 +96,14 @@ pnpm db:seed             # Phase 1 seed inserts no business data
 pnpm prisma:validate
 ```
 
-The first migration enables PostGIS (`CREATE EXTENSION IF NOT EXISTS postgis;`).
+The first migration enables PostGIS (`CREATE EXTENSION IF NOT EXISTS postgis;`). Phase 2 adds identity, organization, and audit tables.
+
+## Authentication notes
+
+- Register/login/refresh/logout live under `/api/v1/auth`.
+- Access tokens are short-lived JWTs. Refresh tokens rotate and reuse revokes the session family.
+- Verification uses a mock delivery adapter. No email or SMS provider is integrated yet.
+- When `VERIFICATION_MOCK_OUTBOX_ENABLED=true` outside production, `GET /api/v1/auth/verify/mock-outbox` returns mock codes for local testing.
 
 ## Tests and checks
 

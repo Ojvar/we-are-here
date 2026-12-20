@@ -51,6 +51,7 @@ async function bootstrap(): Promise<void> {
       .setDescription('Versioned REST API for the WeAreHere platform')
       .setVersion('1.0.0')
       .addServer('/api/v1', 'Versioned business API')
+      .addBearerAuth()
       .build();
     const document = SwaggerModule.createDocument(app, swaggerConfig);
     SwaggerModule.setup('docs', app, document);

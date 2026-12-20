@@ -1,9 +1,10 @@
 /**
- * Phase 1 seed is intentionally empty of business data.
+ * Phase 2 seed does not insert users or organizations.
+ * Privileged platform admins are assigned through the audited role API after an operator account exists.
  * Later phases will insert reference data (countries, currencies, time zones).
  */
 async function main(): Promise<void> {
-  process.stdout.write('Phase 1 seed: no business records to insert.\n');
+  process.stdout.write('Phase 2 seed: no business records to insert.\n');
 }
 
 main().catch((error: unknown) => {
