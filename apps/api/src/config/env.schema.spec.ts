@@ -18,6 +18,10 @@ const validEnv = {
   VERIFICATION_CODE_TTL_SECONDS: '600',
   VERIFICATION_PROVIDER: 'mock',
   VERIFICATION_MOCK_OUTBOX_ENABLED: 'true',
+  PAYMENT_PROVIDER: 'mock',
+  PAYMENT_MOCK_CALLBACK_SECRET: 'test-payment-callback-secret-value-32',
+  PAYOUT_HOLD_SECONDS: '0',
+  PAYOUT_MIN_AMOUNT_MINOR: '1',
 };
 
 describe('parseEnv', () => {
@@ -59,6 +63,17 @@ describe('parseEnv', () => {
         VERIFICATION_MOCK_OUTBOX_ENABLED: 'true',
       }),
     ).toThrow(/VERIFICATION_MOCK_OUTBOX_ENABLED/);
+  });
+
+  it('rejects the sandbox payment adapter in production', () => {
+    expect(() =>
+      parseEnv({
+        ...validEnv,
+        NODE_ENV: 'production',
+        VERIFICATION_MOCK_OUTBOX_ENABLED: 'false',
+        PAYMENT_PROVIDER: 'mock',
+      }),
+    ).toThrow(/PAYMENT_PROVIDER/);
   });
 });
 

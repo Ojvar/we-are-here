@@ -14,7 +14,7 @@ This repository is a pnpm + Turborepo monorepo:
 | `infra/`             | Docker Compose and local infrastructure notes |
 | `docs/adr/`          | Architecture Decision Records                 |
 
-Phase 2 delivers identity, accounts, and organizations. Tours, bookings, live location, payments, and chat are later phases.
+Phase 3 delivers plans, subscriptions, and the financial foundation. Tours, bookings, live location, and chat are later phases.
 
 ## Prerequisites
 
@@ -62,25 +62,29 @@ pnpm --filter @wearehere/admin dev
 
 See [`.env.example`](./.env.example). Required API variables:
 
-| Variable                           | Purpose                                |
-| ---------------------------------- | -------------------------------------- |
-| `NODE_ENV`                         | `development`, `test`, or `production` |
-| `PORT`                             | API listen port                        |
-| `LOG_LEVEL`                        | Pino log level                         |
-| `DATABASE_URL`                     | PostgreSQL connection string           |
-| `REDIS_URL`                        | Redis connection string                |
-| `CORS_ORIGINS`                     | Comma-separated browser origins        |
-| `SWAGGER_ENABLED`                  | Serve `/docs` when true                |
-| `APP_MARKET`                       | `IR`, `INTL`, or `BOTH`                |
-| `SHUTDOWN_TIMEOUT_MS`              | Graceful shutdown budget               |
-| `JWT_ACCESS_SECRET`                | HMAC secret for access tokens          |
-| `JWT_ACCESS_TTL_SECONDS`           | Access-token lifetime                  |
-| `JWT_REFRESH_TTL_SECONDS`          | Refresh-token lifetime                 |
-| `AUTH_RATE_LIMIT_WINDOW_SECONDS`   | Auth rate-limit window                 |
-| `AUTH_RATE_LIMIT_MAX_ATTEMPTS`     | Auth attempts per window               |
-| `VERIFICATION_CODE_TTL_SECONDS`    | Verification code lifetime             |
-| `VERIFICATION_PROVIDER`            | `mock` in Phase 2                      |
-| `VERIFICATION_MOCK_OUTBOX_ENABLED` | Dev/test mock outbox                   |
+| Variable                           | Purpose                                 |
+| ---------------------------------- | --------------------------------------- |
+| `NODE_ENV`                         | `development`, `test`, or `production`  |
+| `PORT`                             | API listen port                         |
+| `LOG_LEVEL`                        | Pino log level                          |
+| `DATABASE_URL`                     | PostgreSQL connection string            |
+| `REDIS_URL`                        | Redis connection string                 |
+| `CORS_ORIGINS`                     | Comma-separated browser origins         |
+| `SWAGGER_ENABLED`                  | Serve `/docs` when true                 |
+| `APP_MARKET`                       | `IR`, `INTL`, or `BOTH`                 |
+| `SHUTDOWN_TIMEOUT_MS`              | Graceful shutdown budget                |
+| `JWT_ACCESS_SECRET`                | HMAC secret for access tokens           |
+| `JWT_ACCESS_TTL_SECONDS`           | Access-token lifetime                   |
+| `JWT_REFRESH_TTL_SECONDS`          | Refresh-token lifetime                  |
+| `AUTH_RATE_LIMIT_WINDOW_SECONDS`   | Auth rate-limit window                  |
+| `AUTH_RATE_LIMIT_MAX_ATTEMPTS`     | Auth attempts per window                |
+| `VERIFICATION_CODE_TTL_SECONDS`    | Verification code lifetime              |
+| `VERIFICATION_PROVIDER`            | `mock` in Phase 2                       |
+| `VERIFICATION_MOCK_OUTBOX_ENABLED` | Dev/test mock outbox                    |
+| `PAYMENT_PROVIDER`                 | `mock` sandbox adapters in Phase 3      |
+| `PAYMENT_MOCK_CALLBACK_SECRET`     | HMAC secret for sandbox callbacks       |
+| `PAYOUT_HOLD_SECONDS`              | Hold window before earnings are payable |
+| `PAYOUT_MIN_AMOUNT_MINOR`          | Minimum payout amount in minor units    |
 
 Never commit `.env` or real secrets.
 
@@ -96,7 +100,7 @@ pnpm db:seed             # Phase 1 seed inserts no business data
 pnpm prisma:validate
 ```
 
-The first migration enables PostGIS (`CREATE EXTENSION IF NOT EXISTS postgis;`). Phase 2 adds identity, organization, and audit tables.
+The first migration enables PostGIS (`CREATE EXTENSION IF NOT EXISTS postgis;`). Phase 2 adds identity, organization, and audit tables. Phase 3 adds plans, subscriptions, payments, commissions, payouts, and the double-entry ledger.
 
 ## Authentication notes
 
@@ -104,6 +108,14 @@ The first migration enables PostGIS (`CREATE EXTENSION IF NOT EXISTS postgis;`).
 - Access tokens are short-lived JWTs. Refresh tokens rotate and reuse revokes the session family.
 - Verification uses a mock delivery adapter. No email or SMS provider is integrated yet.
 - When `VERIFICATION_MOCK_OUTBOX_ENABLED=true` outside production, `GET /api/v1/auth/verify/mock-outbox` returns mock codes for local testing.
+
+## Plans, payments, and ledger notes
+
+- Active plans and dynamic features are listed at `GET /api/v1/plans`. Plan limits live in `plan_features`, not in application constants.
+- Tour leaders and organization managers manage subscriptions under `/api/v1/subscriptions`.
+- `POST /api/v1/payments/checkout` starts a sandbox checkout. Iran-style callbacks use `/api/v1/payments/callbacks/iran`. International webhooks use `/api/v1/payments/webhooks/intl`.
+- Phase 3 binds `MOCK_IR` and `MOCK_INTL` only. Live Zarinpal, IDPay, and Stripe credentials are not configured.
+- Money is stored and calculated as integer minor units. Ledger entries are double-entry and immutable after finalization.
 
 ## Tests and checks
 

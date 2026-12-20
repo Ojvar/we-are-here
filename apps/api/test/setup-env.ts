@@ -21,3 +21,8 @@ process.env.VERIFICATION_CODE_TTL_SECONDS = process.env.VERIFICATION_CODE_TTL_SE
 process.env.VERIFICATION_PROVIDER = process.env.VERIFICATION_PROVIDER ?? 'mock';
 process.env.VERIFICATION_MOCK_OUTBOX_ENABLED =
   process.env.VERIFICATION_MOCK_OUTBOX_ENABLED ?? 'true';
+process.env.PAYMENT_PROVIDER = process.env.PAYMENT_PROVIDER ?? 'mock';
+process.env.PAYMENT_MOCK_CALLBACK_SECRET =
+  process.env.PAYMENT_MOCK_CALLBACK_SECRET ?? 'test-payment-callback-secret-value-32';
+process.env.PAYOUT_HOLD_SECONDS = process.env.PAYOUT_HOLD_SECONDS ?? '0';
+process.env.PAYOUT_MIN_AMOUNT_MINOR = process.env.PAYOUT_MIN_AMOUNT_MINOR ?? '1';

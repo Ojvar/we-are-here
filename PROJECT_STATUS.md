@@ -20,7 +20,7 @@
 
 ## Phase 2 — Identity, Accounts, and Organizations
 
-- Status: **DONE** (implementation complete; awaiting explicit approval before Phase 3)
+- Status: **DONE** (approved and merged)
 - Scope delivered:
   - Identity schema: users, profiles, preferences, global roles, sessions/families, verifications
   - Organizations and organization membership, distinct from global roles
@@ -33,6 +33,23 @@
   - ADRs 008–009, Swagger updates, unit and API tests
 - Out of scope: plans/subscriptions, payments/ledger, tours, bookings, groups, live locations, chat, calls, media/memories, reviews/complaints
 
+## Phase 3 — Plans, Subscriptions, and Financial Foundation
+
+- Status: **DONE** (implementation complete; awaiting explicit approval before Phase 4)
+- Scope delivered:
+  - Monetization schema: plans, dynamic plan features, subscriptions, subscription payments/history
+  - Finance schema: payment providers, payments, transactions, refunds, versioned commission rules/snapshots, leader balances/earnings, payout requests, double-entry ledger
+  - Integer minor-unit money only; UTC timestamps; status enums; idempotency and immutability constraints
+  - Public plan listing and `PLATFORM_ADMIN` plan/feature management
+  - Reusable entitlement evaluation service for later phases
+  - Subscription lifecycle for tour leaders and organizations with resource-level authorization
+  - Sandbox `MOCK_IR` and `MOCK_INTL` payment adapters with HMAC callback verification and idempotent processing
+  - Refunds with compensating ledger reversals
+  - Versioned commission rules, leader payout eligibility, and admin financial visibility
+  - ADRs 010–012, Swagger updates, unit and API tests
+- Out of scope: tours, bookings, groups, live location, chat, calls, media/memories, reviews/complaints
+- Provider limitation: live Zarinpal, IDPay, and Stripe credentials are not configured. Phase 3 uses documented sandbox adapters only.
+
 ## Next
 
-Phase 3 — Plans, Subscriptions, and Financial Foundation, after explicit approval.
+Phase 4 — Tours, Bookings, and Groups, after explicit approval.

@@ -77,4 +77,20 @@ export class AppConfigService {
   get verificationMockOutboxEnabled(): boolean {
     return this.configService.get('VERIFICATION_MOCK_OUTBOX_ENABLED', { infer: true });
   }
+
+  get paymentProvider(): AppEnv['PAYMENT_PROVIDER'] {
+    return this.configService.get('PAYMENT_PROVIDER', { infer: true });
+  }
+
+  get paymentMockCallbackSecret(): string {
+    return this.configService.get('PAYMENT_MOCK_CALLBACK_SECRET', { infer: true });
+  }
+
+  get payoutHoldSeconds(): number {
+    return this.configService.get('PAYOUT_HOLD_SECONDS', { infer: true });
+  }
+
+  get payoutMinAmountMinor(): bigint {
+    return BigInt(this.configService.get('PAYOUT_MIN_AMOUNT_MINOR', { infer: true }));
+  }
 }
