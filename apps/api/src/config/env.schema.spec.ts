@@ -22,6 +22,7 @@ const validEnv = {
   PAYMENT_MOCK_CALLBACK_SECRET: 'test-payment-callback-secret-value-32',
   PAYOUT_HOLD_SECONDS: '0',
   PAYOUT_MIN_AMOUNT_MINOR: '1',
+  MAP_PROVIDER: 'mock',
 };
 
 describe('parseEnv', () => {
@@ -74,6 +75,10 @@ describe('parseEnv', () => {
         PAYMENT_PROVIDER: 'mock',
       }),
     ).toThrow(/PAYMENT_PROVIDER/);
+  });
+
+  it('rejects an unknown map provider', () => {
+    expect(() => parseEnv({ ...validEnv, MAP_PROVIDER: 'neshan' })).toThrow(/MAP_PROVIDER/);
   });
 });
 

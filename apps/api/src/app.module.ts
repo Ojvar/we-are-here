@@ -3,7 +3,11 @@ import { APP_GUARD } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
 import { AdminModule } from './admin/admin.module.js';
 import { AuditModule } from './audit/audit.module.js';
+import { BookingsModule } from './bookings/bookings.module.js';
 import { CommissionsModule } from './commissions/commissions.module.js';
+import { GroupsModule } from './groups/groups.module.js';
+import { MapsModule } from './maps/maps.module.js';
+import { ToursModule } from './tours/tours.module.js';
 import { LedgerModule } from './ledger/ledger.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
 import { PayoutsModule } from './payouts/payouts.module.js';
@@ -56,6 +60,10 @@ import { UsersModule } from './users/users.module.js';
     CommissionsModule,
     PayoutsModule,
     AdminModule,
+    MapsModule,
+    ToursModule,
+    GroupsModule,
+    BookingsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

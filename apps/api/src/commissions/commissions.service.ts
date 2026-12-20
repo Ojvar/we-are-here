@@ -241,6 +241,138 @@ export class CommissionsService {
     return this.serializeEarningResult(paymentId);
   }
 
+  async captureExistingPayment(
+    tx: Prisma.TransactionClient,
+    payment: {
+      id: string;
+      amountMinorUnits: bigint;
+      currency: string;
+    },
+    leaderUserId: string,
+    actorUserId?: string,
+  ) {
+    const existing = await tx.commissionTransaction.findUnique({
+      where: { paymentId: payment.id },
+    });
+    if (existing) {
+      return existing;
+    }
+
+    const leader = await tx.user.findUnique({
+      where: { id: leaderUserId },
+      include: { roles: true },
+    });
+    if (!leader) {
+      throw new NotFoundException('Leader was not found');
+    }
+    if (!leader.roles.some((role) => role.role === 'TOUR_LEADER')) {
+      throw new BadRequestException('Leader earnings require the TOUR_LEADER role');
+    }
+
+    const rule = await tx.commissionRule.findFirst({
+      where: { status: 'ACTIVE', currency: payment.currency },
+      orderBy: [{ effectiveFrom: 'desc' }, { version: 'desc' }],
+    });
+    if (!rule) {
+      throw new NotFoundException('No active commission rule exists for this currency');
+    }
+
+    const split = commissionSplit(
+      payment.amountMinorUnits,
+      rule.percentBps,
+      rule.fixedFeeMinorUnits,
+    );
+    const holdSeconds = this.config.payoutHoldSeconds;
+    const availableAt = new Date(Date.now() + holdSeconds * 1000);
+    const immediatelyAvailable = holdSeconds === 0;
+
+    const commission = await tx.commissionTransaction.create({
+      data: {
+        paymentId: payment.id,
+        commissionRuleId: rule.id,
+        leaderUserId,
+        ruleSnapshot: this.snapshotRule(rule),
+        grossAmountMinorUnits: payment.amountMinorUnits,
+        commissionAmountMinorUnits: split.commissionMinorUnits,
+        netAmountMinorUnits: split.netMinorUnits,
+        currency: payment.currency,
+      },
+    });
+
+    await tx.leaderEarning.create({
+      data: {
+        leaderUserId,
+        paymentId: payment.id,
+        commissionTransactionId: commission.id,
+        currency: payment.currency,
+        netAmountMinorUnits: split.netMinorUnits,
+        status: immediatelyAvailable ? 'AVAILABLE' : 'PENDING_HOLD',
+        availableAt,
+      },
+    });
+
+    await this.ensureBalance(tx, leaderUserId, payment.currency);
+    await tx.leaderBalance.update({
+      where: {
+        leaderUserId_currency: { leaderUserId, currency: payment.currency },
+      },
+      data: immediatelyAvailable
+        ? { availableMinorUnits: { increment: split.netMinorUnits } }
+        : { pendingMinorUnits: { increment: split.netMinorUnits } },
+    });
+
+    const lines: LedgerPostingLine[] = [
+      {
+        ...this.ledger.cashAccount(payment.currency),
+        direction: 'DEBIT',
+        amountMinorUnits: payment.amountMinorUnits,
+      },
+    ];
+    if (split.commissionMinorUnits > 0n) {
+      lines.push({
+        ...this.ledger.commissionRevenueAccount(payment.currency),
+        direction: 'CREDIT',
+        amountMinorUnits: split.commissionMinorUnits,
+      });
+    }
+    if (split.netMinorUnits > 0n) {
+      lines.push({
+        ...this.ledger.leaderPayableAccount(leaderUserId, payment.currency),
+        direction: 'CREDIT',
+        amountMinorUnits: split.netMinorUnits,
+      });
+    }
+
+    await this.ledger.postJournal(
+      {
+        currency: payment.currency,
+        description: `Tour booking payment ${payment.id}`,
+        idempotencyKey: `leader-earning:${payment.id}`,
+        paymentId: payment.id,
+        commissionTransactionId: commission.id,
+        lines,
+      },
+      tx,
+    );
+
+    await this.audit.record(
+      {
+        ...(actorUserId ? { actorUserId } : {}),
+        action: 'LEADER_EARNING_RECORDED',
+        resourceType: 'payment',
+        resourceId: payment.id,
+        metadata: {
+          leaderUserId,
+          commissionRuleId: rule.id,
+          commissionVersion: rule.version,
+        },
+      },
+      tx,
+    );
+
+    return commission;
+  }
+
   async reverseLeaderEarning(paymentId: string, tx: Prisma.TransactionClient) {
     const earning = await tx.leaderEarning.findUnique({
       where: { paymentId },

@@ -21,7 +21,8 @@
     "PAYMENT_PROVIDER",
     "PAYMENT_MOCK_CALLBACK_SECRET",
     "PAYOUT_HOLD_SECONDS",
-    "PAYOUT_MIN_AMOUNT_MINOR"
+    "PAYOUT_MIN_AMOUNT_MINOR",
+    "MAP_PROVIDER"
   ],
   "tasks": {
     "prisma:generate": {

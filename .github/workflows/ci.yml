@@ -58,6 +58,7 @@ jobs:
       PAYMENT_MOCK_CALLBACK_SECRET: ci-payment-callback-secret-value-32
       PAYOUT_HOLD_SECONDS: 0
       PAYOUT_MIN_AMOUNT_MINOR: 1
+      MAP_PROVIDER: mock
     steps:
       - name: Checkout
         uses: actions/checkout@v4

@@ -111,6 +111,9 @@ function mapStatusToCode(statusCode: number): string {
   if (statusCode === HttpStatus.TOO_MANY_REQUESTS) {
     return API_ERROR_CODES.RATE_LIMITED;
   }
+  if (statusCode === HttpStatus.PAYMENT_REQUIRED) {
+    return API_ERROR_CODES.PAYMENT_REQUIRED;
+  }
   if (statusCode >= 500) {
     return API_ERROR_CODES.INTERNAL_ERROR;
   }
