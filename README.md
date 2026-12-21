@@ -14,7 +14,7 @@ This repository is a pnpm + Turborepo monorepo:
 | `infra/`             | Docker Compose and local infrastructure notes |
 | `docs/adr/`          | Architecture Decision Records                 |
 
-Phase 6 delivers group/direct chat, LiveKit voice/video/PTT, and Driver Mode on top of live location and tour operations. Memories, reviews, and moderation are later phases.
+Phase 7 delivers private media storage, trip memories, verified reviews, complaints, and moderation on top of chat, live location, and tour operations. The full admin panel is a later phase.
 
 ## Prerequisites
 
@@ -102,6 +102,16 @@ See [`.env.example`](./.env.example). Required API variables:
 | `CHAT_MESSAGE_MAX_LENGTH`                   | Maximum chat text length                                         |
 | `CHAT_ATTACHMENT_MAX_BYTES`                 | Maximum attachment metadata size                                 |
 | `TURN_URLS`                                 | Optional comma-separated TURN URLs advertised to clients         |
+| `STORAGE_PROVIDER`                          | `mock` or `s3`. Mock is refused in production.                   |
+| `STORAGE_MOCK_SIGNING_SECRET`               | HMAC secret for sandbox signed storage URLs                      |
+| `STORAGE_SIGNED_URL_TTL_SECONDS`            | Signed upload/download URL lifetime                              |
+| `STORAGE_PUBLIC_BASE_URL`                   | Base URL used by the sandbox storage adapter                     |
+| `MEDIA_MAX_BYTES`                           | Maximum uploaded media size                                      |
+| `STORAGE_BUCKET`                            | S3-compatible bucket when `STORAGE_PROVIDER=s3`                  |
+| `STORAGE_REGION`                            | S3 region                                                        |
+| `STORAGE_ENDPOINT`                          | Optional S3-compatible endpoint for MinIO, ArvanCloud, or R2     |
+| `STORAGE_ACCESS_KEY`                        | S3 access key                                                    |
+| `STORAGE_SECRET_KEY`                        | S3 secret key                                                    |
 
 Never commit `.env` or real secrets.
 
@@ -117,7 +127,7 @@ pnpm db:seed             # Registers sandbox payment providers and default tour 
 pnpm prisma:validate
 ```
 
-The first migration enables PostGIS (`CREATE EXTENSION IF NOT EXISTS postgis;`). Phase 2 adds identity, organization, and audit tables. Phase 3 adds plans, subscriptions, payments, commissions, payouts, and the double-entry ledger. Phase 4 adds tours, schedules, groups, bookings, and PostGIS meeting-point/stop geography. Phase 5 adds location consent, current/history points, checkpoints, geofences, and alerts. Phase 6 adds chat conversations/messages/receipts, call sessions, PTT floor events, Driver Mode sessions, and call quality events.
+The first migration enables PostGIS (`CREATE EXTENSION IF NOT EXISTS postgis;`). Phase 2 adds identity, organization, and audit tables. Phase 3 adds plans, subscriptions, payments, commissions, payouts, and the double-entry ledger. Phase 4 adds tours, schedules, groups, bookings, and PostGIS meeting-point/stop geography. Phase 5 adds location consent, current/history points, checkpoints, geofences, and alerts. Phase 6 adds chat conversations/messages/receipts, call sessions, PTT floor events, Driver Mode sessions, and call quality events. Phase 7 adds media assets, memory albums, reviews, complaints, and moderation actions.
 
 ## Authentication notes
 
@@ -160,6 +170,15 @@ The first migration enables PostGIS (`CREATE EXTENSION IF NOT EXISTS postgis;`).
 - PTT floor control is atomic: acquire, release, and leader force-release. A second speaker is rejected while the floor is held.
 - Driver Mode blocks manual text composition and video token publish with `DRIVER_MODE_RESTRICTED`. Preset statuses and PTT remain available.
 - Live LiveKit/TURN servers are not required for API tests. Production refuses `RTC_PROVIDER=mock`.
+
+## Memories, reviews, complaints, and moderation notes
+
+- Media uploads start at `POST /api/v1/media/uploads`. Assets are private by default. Download URLs are short-lived and issued only after authentication and resource-level authorization.
+- Group albums live under `/api/v1/tour-groups/:groupId/memories`. Cross-group access returns `403`.
+- A memory becomes publicly readable only after the owner grants public-sharing consent and a leader approves it. Revoking consent removes public visibility immediately.
+- Verified reviews use `POST /api/v1/bookings/:bookingId/review` and require a confirmed booking on a completed group. Published tours expose `GET /api/v1/tours/:tourId/reviews` and `GET /api/v1/tours/:tourId/rating-summary`.
+- Complaints follow `OPEN -> UNDER_REVIEW -> RESOLVED | DISMISSED`. Platform moderation writes immutable `moderation_actions` and `audit_logs`.
+- Live S3/MinIO credentials are not required for API tests. Production refuses `STORAGE_PROVIDER=mock`.
 
 ## Tests and checks
 

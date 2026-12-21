@@ -73,6 +73,11 @@ jobs:
       PTT_FLOOR_TTL_SECONDS: 30
       CHAT_MESSAGE_MAX_LENGTH: 4000
       CHAT_ATTACHMENT_MAX_BYTES: 10485760
+      STORAGE_PROVIDER: mock
+      STORAGE_MOCK_SIGNING_SECRET: ci-storage-mock-signing-secret-32
+      STORAGE_SIGNED_URL_TTL_SECONDS: 120
+      STORAGE_PUBLIC_BASE_URL: http://localhost:3000
+      MEDIA_MAX_BYTES: 10485760
     steps:
       - name: Checkout
         uses: actions/checkout@v4

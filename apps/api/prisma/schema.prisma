@@ -153,6 +153,24 @@ enum AuditAction {
   DRIVER_MODE_ENABLED
   DRIVER_MODE_DISABLED
   CALL_QUALITY_REPORTED
+  MEDIA_UPLOAD_INITIATED
+  MEDIA_UPLOAD_COMPLETED
+  MEDIA_DOWNLOAD_AUTHORIZED
+  MEMORY_CREATED
+  MEMORY_UPDATED
+  MEMORY_PUBLIC_CONSENT_GRANTED
+  MEMORY_PUBLIC_CONSENT_REVOKED
+  MEMORY_APPROVED
+  MEMORY_REJECTED
+  MEMORY_HIDDEN
+  MEMORY_COMMENT_CREATED
+  MEMORY_LIKED
+  MEMORY_UNLIKED
+  TOUR_REVIEW_CREATED
+  TOUR_REVIEW_HIDDEN
+  COMPLAINT_FILED
+  COMPLAINT_STATUS_CHANGED
+  MODERATION_ACTION_RECORDED
 }
 
 enum PlanAudience {
@@ -439,6 +457,91 @@ enum CallQualityEventType {
   DISCONNECTED
 }
 
+enum MediaAssetVisibility {
+  PRIVATE
+  GROUP
+  PUBLIC
+}
+
+enum MediaAssetStatus {
+  PENDING_UPLOAD
+  READY
+  REJECTED
+  DELETED
+}
+
+enum MediaAssetScope {
+  USER
+  GROUP
+  ORGANIZATION
+}
+
+enum MemoryVisibility {
+  PRIVATE
+  GROUP
+  PUBLIC_APPROVED
+}
+
+enum MemoryModerationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  HIDDEN
+}
+
+enum TourReviewStatus {
+  VISIBLE
+  HIDDEN
+}
+
+enum ComplaintTargetType {
+  TOUR
+  TOUR_GROUP
+  LEADER
+  ORGANIZATION
+  MEMORY
+  COMMENT
+  REVIEW
+}
+
+enum ComplaintCategory {
+  SAFETY
+  HARASSMENT
+  FRAUD
+  CONTENT
+  PRIVACY
+  OTHER
+}
+
+enum ComplaintStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+enum ModerationActionType {
+  APPROVE
+  REJECT
+  HIDE
+  REMOVE
+  WARN
+  RESOLVE_COMPLAINT
+  DISMISS_COMPLAINT
+}
+
+enum ModerationTargetType {
+  MEMORY
+  COMMENT
+  REVIEW
+  COMPLAINT
+  MEDIA
+  TOUR
+  TOUR_GROUP
+  USER
+  ORGANIZATION
+}
+
 model User {
   id               String     @id @default(uuid()) @db.Uuid
   email            String?    @unique
@@ -493,6 +596,14 @@ model User {
   pttFloorActions         PttFloorEvent[]          @relation("PttFloorEventActor")
   driverModeSessions      DriverModeSession[]
   callQualityEvents       CallQualityEvent[]
+  mediaAssets             MediaAsset[]
+  memories                Memory[]
+  memoryComments          MemoryComment[]
+  memoryLikes             MemoryLike[]
+  tourReviews             TourReview[]
+  complaintsFiled         Complaint[]              @relation("ComplaintComplainant")
+  complaintsAgainstLeader Complaint[]              @relation("ComplaintLeader")
+  moderationActions       ModerationAction[]
 
   @@index([status])
   @@map("users")
@@ -619,6 +730,8 @@ model Organization {
   payments      Payment[]
   tours              Tour[]
   chatConversations  ChatConversation[]
+  mediaAssets        MediaAsset[]
+  complaints         Complaint[]
 
   @@index([status])
   @@map("organizations")
@@ -1082,6 +1195,8 @@ model Tour {
   media        TourMedia[]
   groups       TourGroup[]
   bookings     Booking[]
+  reviews      TourReview[]
+  complaints   Complaint[]
 
   @@index([status, categoryId])
   @@index([ownerUserId, status])
@@ -1178,6 +1293,11 @@ model TourGroup {
   callSessions          CallSession[]
   driverModeSessions    DriverModeSession[]
   callQualityEvents     CallQualityEvent[]
+  mediaAssets           MediaAsset[]
+  memoryAlbum           MemoryAlbum?
+  memories              Memory[]
+  reviews               TourReview[]
+  complaints            Complaint[]
 
   @@index([tourId, status])
   @@index([startsAt, status])
@@ -1239,6 +1359,7 @@ model Booking {
   participants BookingParticipant[]
   members      TourGroupMember[]
   payment      Payment?
+  review       TourReview?
 
   @@index([bookerUserId, createdAt])
   @@index([tourGroupId, status])
@@ -1613,4 +1734,184 @@ model CallQualityEvent {
   @@index([sessionId, createdAt])
   @@index([tourGroupId, createdAt])
   @@map("call_quality_events")
+}
+
+model MediaAsset {
+  id              String               @id @default(uuid()) @db.Uuid
+  ownerUserId     String               @map("owner_user_id") @db.Uuid
+  tourGroupId     String?              @map("tour_group_id") @db.Uuid
+  organizationId  String?              @map("organization_id") @db.Uuid
+  scope           MediaAssetScope      @default(USER)
+  storageKey      String               @unique @map("storage_key")
+  mimeType        String               @map("mime_type")
+  sizeBytes       Int                  @map("size_bytes")
+  checksumSha256  String               @map("checksum_sha256")
+  visibility      MediaAssetVisibility @default(PRIVATE)
+  status          MediaAssetStatus     @default(PENDING_UPLOAD)
+  uploadedAt      DateTime?            @map("uploaded_at") @db.Timestamptz(3)
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  owner        User          @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
+  tourGroup    TourGroup?    @relation(fields: [tourGroupId], references: [id], onDelete: Restrict)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  memories     Memory[]
+
+  @@index([ownerUserId, createdAt])
+  @@index([tourGroupId, status])
+  @@index([status, visibility])
+  @@map("media_assets")
+}
+
+model MemoryAlbum {
+  id          String   @id @default(uuid()) @db.Uuid
+  tourGroupId String   @unique @map("tour_group_id") @db.Uuid
+  title       String
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tourGroup TourGroup @relation(fields: [tourGroupId], references: [id], onDelete: Cascade)
+  memories  Memory[]
+
+  @@map("memory_albums")
+}
+
+model Memory {
+  id                       String                  @id @default(uuid()) @db.Uuid
+  albumId                  String                  @map("album_id") @db.Uuid
+  tourGroupId              String                  @map("tour_group_id") @db.Uuid
+  ownerUserId              String                  @map("owner_user_id") @db.Uuid
+  mediaAssetId             String                  @map("media_asset_id") @db.Uuid
+  caption                  String?
+  visibility               MemoryVisibility        @default(GROUP)
+  ownerPublicConsent       Boolean                 @default(false) @map("owner_public_consent")
+  ownerPublicConsentAt     DateTime?               @map("owner_public_consent_at") @db.Timestamptz(3)
+  moderationStatus         MemoryModerationStatus  @default(PENDING) @map("moderation_status")
+  moderatedByUserId        String?                 @map("moderated_by_user_id") @db.Uuid
+  moderatedAt              DateTime?               @map("moderated_at") @db.Timestamptz(3)
+  createdAt                DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  album      MemoryAlbum     @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  tourGroup  TourGroup       @relation(fields: [tourGroupId], references: [id], onDelete: Cascade)
+  owner      User            @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
+  mediaAsset MediaAsset      @relation(fields: [mediaAssetId], references: [id], onDelete: Restrict)
+  comments   MemoryComment[]
+  likes      MemoryLike[]
+  complaints Complaint[]
+
+  @@index([tourGroupId, moderationStatus, createdAt])
+  @@index([ownerUserId, createdAt])
+  @@index([visibility, moderationStatus, ownerPublicConsent])
+  @@map("memories")
+}
+
+model MemoryComment {
+  id          String   @id @default(uuid()) @db.Uuid
+  memoryId    String   @map("memory_id") @db.Uuid
+  authorUserId String  @map("author_user_id") @db.Uuid
+  body        String
+  hidden      Boolean  @default(false)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  memory     Memory      @relation(fields: [memoryId], references: [id], onDelete: Cascade)
+  author     User        @relation(fields: [authorUserId], references: [id], onDelete: Restrict)
+  complaints Complaint[]
+
+  @@index([memoryId, createdAt])
+  @@map("memory_comments")
+}
+
+model MemoryLike {
+  id        String   @id @default(uuid()) @db.Uuid
+  memoryId  String   @map("memory_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  memory Memory @relation(fields: [memoryId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([memoryId, userId])
+  @@index([userId, createdAt])
+  @@map("memory_likes")
+}
+
+model TourReview {
+  id             String           @id @default(uuid()) @db.Uuid
+  tourId         String           @map("tour_id") @db.Uuid
+  tourGroupId    String           @map("tour_group_id") @db.Uuid
+  bookingId      String           @unique @map("booking_id") @db.Uuid
+  reviewerUserId String           @map("reviewer_user_id") @db.Uuid
+  rating         Int
+  title          String?
+  body           String
+  status         TourReviewStatus @default(VISIBLE)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tour       Tour        @relation(fields: [tourId], references: [id], onDelete: Restrict)
+  tourGroup  TourGroup   @relation(fields: [tourGroupId], references: [id], onDelete: Restrict)
+  booking    Booking     @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  reviewer   User        @relation(fields: [reviewerUserId], references: [id], onDelete: Restrict)
+  complaints Complaint[]
+
+  @@unique([tourGroupId, reviewerUserId])
+  @@index([tourId, status, createdAt])
+  @@map("tour_reviews")
+}
+
+model Complaint {
+  id                 String              @id @default(uuid()) @db.Uuid
+  complainantUserId  String              @map("complainant_user_id") @db.Uuid
+  targetType         ComplaintTargetType @map("target_type")
+  targetId           String              @map("target_id") @db.Uuid
+  tourId             String?             @map("tour_id") @db.Uuid
+  tourGroupId        String?             @map("tour_group_id") @db.Uuid
+  leaderUserId       String?             @map("leader_user_id") @db.Uuid
+  organizationId     String?             @map("organization_id") @db.Uuid
+  memoryId           String?             @map("memory_id") @db.Uuid
+  commentId          String?             @map("comment_id") @db.Uuid
+  reviewId           String?             @map("review_id") @db.Uuid
+  category           ComplaintCategory
+  description        String
+  evidenceMediaIds   String[]            @map("evidence_media_ids")
+  status             ComplaintStatus     @default(OPEN)
+  resolutionNote     String?             @map("resolution_note")
+  reviewedByUserId   String?             @map("reviewed_by_user_id") @db.Uuid
+  reviewedAt         DateTime?           @map("reviewed_at") @db.Timestamptz(3)
+  resolvedAt         DateTime?           @map("resolved_at") @db.Timestamptz(3)
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  complainant  User           @relation("ComplaintComplainant", fields: [complainantUserId], references: [id], onDelete: Restrict)
+  tour         Tour?          @relation(fields: [tourId], references: [id], onDelete: Restrict)
+  tourGroup    TourGroup?     @relation(fields: [tourGroupId], references: [id], onDelete: Restrict)
+  leader       User?          @relation("ComplaintLeader", fields: [leaderUserId], references: [id], onDelete: Restrict)
+  organization Organization?  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  memory       Memory?        @relation(fields: [memoryId], references: [id], onDelete: Restrict)
+  comment      MemoryComment? @relation(fields: [commentId], references: [id], onDelete: Restrict)
+  review       TourReview?    @relation(fields: [reviewId], references: [id], onDelete: Restrict)
+
+  @@index([complainantUserId, createdAt])
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+  @@map("complaints")
+}
+
+model ModerationAction {
+  id              String               @id @default(uuid()) @db.Uuid
+  moderatorUserId String               @map("moderator_user_id") @db.Uuid
+  targetType      ModerationTargetType @map("target_type")
+  targetId        String               @map("target_id") @db.Uuid
+  action          ModerationActionType
+  reason          String
+  metadata        Json?
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  moderator User @relation(fields: [moderatorUserId], references: [id], onDelete: Restrict)
+
+  @@index([targetType, targetId, createdAt])
+  @@index([moderatorUserId, createdAt])
+  @@map("moderation_actions")
 }

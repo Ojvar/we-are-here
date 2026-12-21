@@ -181,4 +181,71 @@ export class AppConfigService {
       .map((entry) => entry.trim())
       .filter((entry) => entry.length > 0);
   }
+
+  get storageProvider(): AppEnv['STORAGE_PROVIDER'] {
+    return this.configService.get('STORAGE_PROVIDER', { infer: true });
+  }
+
+  get storageBucket(): string {
+    return (
+      this.optionalString('STORAGE_BUCKET') ??
+      this.optionalString('MINIO_BUCKET') ??
+      'wearehere-local'
+    );
+  }
+
+  get storageRegion(): string {
+    return this.configService.get('STORAGE_REGION', { infer: true });
+  }
+
+  get storageEndpoint(): string | undefined {
+    return this.optionalString('STORAGE_ENDPOINT') ?? this.optionalString('MINIO_ENDPOINT');
+  }
+
+  get storageAccessKey(): string {
+    return (
+      this.optionalString('STORAGE_ACCESS_KEY') ?? this.optionalString('MINIO_ACCESS_KEY') ?? ''
+    );
+  }
+
+  get storageSecretKey(): string {
+    return (
+      this.optionalString('STORAGE_SECRET_KEY') ?? this.optionalString('MINIO_SECRET_KEY') ?? ''
+    );
+  }
+
+  get storageForcePathStyle(): boolean {
+    return this.configService.get('STORAGE_FORCE_PATH_STYLE', { infer: true });
+  }
+
+  get storageSignedUrlTtlSeconds(): number {
+    return this.configService.get('STORAGE_SIGNED_URL_TTL_SECONDS', { infer: true });
+  }
+
+  get storagePublicBaseUrl(): string {
+    return this.configService.get('STORAGE_PUBLIC_BASE_URL', { infer: true }).replace(/\/$/, '');
+  }
+
+  get storageMockSigningSecret(): string {
+    return this.configService.get('STORAGE_MOCK_SIGNING_SECRET', { infer: true });
+  }
+
+  get mediaMaxBytes(): number {
+    return this.configService.get('MEDIA_MAX_BYTES', { infer: true });
+  }
+
+  private optionalString(
+    key:
+      | 'STORAGE_BUCKET'
+      | 'STORAGE_ENDPOINT'
+      | 'STORAGE_ACCESS_KEY'
+      | 'STORAGE_SECRET_KEY'
+      | 'MINIO_ENDPOINT'
+      | 'MINIO_ACCESS_KEY'
+      | 'MINIO_SECRET_KEY'
+      | 'MINIO_BUCKET',
+  ): string | undefined {
+    const value = this.configService.get(key, { infer: true });
+    return value && value.length > 0 ? value : undefined;
+  }
 }

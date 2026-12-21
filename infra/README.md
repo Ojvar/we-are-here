@@ -12,7 +12,7 @@ A root [`docker-compose.yml`](../docker-compose.yml) includes this file so `dock
 | Redis                | `redis:7.4.2-alpine`            | 6379                       | Cache and ephemeral state          |
 | MinIO                | `bitnamilegacy/minio:2025.7.23` | 9000 (API), 9001 (console) | Local S3-compatible object storage |
 
-Official `minio/minio` tags were not pullable from this environment's registry path, so the pinned Bitnami legacy image is used for local S3 compatibility. Production object storage remains behind the `ObjectStorageProvider` adapter.
+Official `minio/minio` tags were not pullable from this environment's registry path, so the pinned Bitnami legacy image is used for local S3 compatibility. Production object storage remains behind the `StorageAdapter` boundary. Local and CI API tests use `STORAGE_PROVIDER=mock` unless S3-compatible credentials are configured.
 
 ## Local-only credentials
 
