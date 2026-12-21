@@ -34,4 +34,18 @@ export class HealthController {
     }
     return readiness;
   }
+
+  @Get('api/v1/health')
+  @ApiOperation({ summary: 'Versioned liveness probe alias' })
+  getVersionedHealth(): LivenessResponse {
+    return this.healthService.getLiveness();
+  }
+
+  @Get('api/v1/health/ready')
+  @ApiOperation({ summary: 'Versioned readiness probe alias' })
+  async getVersionedReady(
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<ReadinessResponse> {
+    return this.getReady(response);
+  }
 }

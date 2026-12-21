@@ -38,6 +38,10 @@ docker compose down
 
 Named volumes persist Postgres, Redis, and MinIO data across restarts.
 
+## Backup and restore
+
+PostgreSQL dumps are created with [`scripts/backup-postgres.sh`](./scripts/backup-postgres.sh) and restored with [`scripts/restore-postgres.sh`](./scripts/restore-postgres.sh). Run [`scripts/verify-backup-restore.sh`](./scripts/verify-backup-restore.sh) for a non-destructive drill. Details: [`docs/operations/BACKUP_AND_RESTORE.md`](../docs/operations/BACKUP_AND_RESTORE.md).
+
 ## Phase 6 LiveKit and TURN templates
 
 Live media is optional for local API work. Token issuance uses the sandbox mock adapter unless LiveKit credentials are configured.

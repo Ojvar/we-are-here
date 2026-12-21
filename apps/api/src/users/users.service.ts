@@ -124,6 +124,10 @@ export class UsersService {
       throw new ForbiddenException('The default TOURIST role cannot be revoked');
     }
 
+    if (role === 'PLATFORM_ADMIN') {
+      await this.assertPlatformAdminRoleChangeAllowed(actorUserId, targetUserId);
+    }
+
     const existing = await this.prisma.userRole.findUnique({
       where: { userId_role: { userId: targetUserId, role } },
     });
@@ -140,5 +144,25 @@ export class UsersService {
       metadata: { role },
     });
     return this.getMe(targetUserId);
+  }
+
+  async assertPlatformAdminRoleChangeAllowed(
+    actorUserId: string,
+    targetUserId: string,
+  ): Promise<void> {
+    if (actorUserId === targetUserId) {
+      throw new ForbiddenException('Platform admins cannot demote themselves');
+    }
+
+    const remaining = await this.prisma.userRole.count({
+      where: {
+        role: 'PLATFORM_ADMIN',
+        userId: { not: targetUserId },
+        user: { status: { notIn: ['SUSPENDED', 'DEACTIVATED'] } },
+      },
+    });
+    if (remaining === 0) {
+      throw new ConflictException('The last active platform admin cannot be removed');
+    }
   }
 }

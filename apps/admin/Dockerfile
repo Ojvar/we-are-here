@@ -16,6 +16,8 @@ FROM deps AS build
 COPY packages ./packages
 COPY apps/admin ./apps/admin
 COPY turbo.json ./
+ARG VITE_API_BASE_URL=http://localhost:3000
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 RUN pnpm --filter @wearehere/admin build
 
 FROM nginxinc/nginx-unprivileged:1.27.4-alpine AS runner

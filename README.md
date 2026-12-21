@@ -7,14 +7,14 @@ This repository is a pnpm + Turborepo monorepo:
 | Path                 | Role                                          |
 | -------------------- | --------------------------------------------- |
 | `apps/api`           | NestJS modular monolith (`/api/v1`)           |
-| `apps/admin`         | Vue 3 administration shell                    |
+| `apps/admin`         | Vue 3 administration console                  |
 | `apps/mobile`        | Flutter placeholder (no app yet)              |
 | `packages/config`    | Shared TypeScript, ESLint, Prettier           |
 | `packages/contracts` | Shared API/event contracts                    |
 | `infra/`             | Docker Compose and local infrastructure notes |
 | `docs/adr/`          | Architecture Decision Records                 |
 
-Phase 7 delivers private media storage, trip memories, verified reviews, complaints, and moderation on top of chat, live location, and tour operations. The full admin panel is a later phase.
+Phase 8 delivers platform and organization admin APIs, the Vue admin console, backup/restore scripts, and operational runbooks on top of the Phase 1–7 product modules.
 
 ## Prerequisites
 
@@ -54,8 +54,8 @@ pnpm --filter @wearehere/admin dev
 
 - API: http://localhost:3000
 - Swagger UI: http://localhost:3000/docs
-- Liveness: http://localhost:3000/health
-- Readiness: http://localhost:3000/ready
+- Liveness: http://localhost:3000/health and http://localhost:3000/api/v1/health
+- Readiness: http://localhost:3000/ready and http://localhost:3000/api/v1/health/ready
 - Admin: http://localhost:5173
 
 ## Environment variables
@@ -127,7 +127,7 @@ pnpm db:seed             # Registers sandbox payment providers and default tour 
 pnpm prisma:validate
 ```
 
-The first migration enables PostGIS (`CREATE EXTENSION IF NOT EXISTS postgis;`). Phase 2 adds identity, organization, and audit tables. Phase 3 adds plans, subscriptions, payments, commissions, payouts, and the double-entry ledger. Phase 4 adds tours, schedules, groups, bookings, and PostGIS meeting-point/stop geography. Phase 5 adds location consent, current/history points, checkpoints, geofences, and alerts. Phase 6 adds chat conversations/messages/receipts, call sessions, PTT floor events, Driver Mode sessions, and call quality events. Phase 7 adds media assets, memory albums, reviews, complaints, and moderation actions.
+The first migration enables PostGIS (`CREATE EXTENSION IF NOT EXISTS postgis;`). Phase 2 adds identity, organization, and audit tables. Phase 3 adds plans, subscriptions, payments, commissions, payouts, and the double-entry ledger. Phase 4 adds tours, schedules, groups, bookings, and PostGIS meeting-point/stop geography. Phase 5 adds location consent, current/history points, checkpoints, geofences, and alerts. Phase 8 adds organization verification, tour suspension, and support notes. Phase 6 adds chat conversations/messages/receipts, call sessions, PTT floor events, Driver Mode sessions, and call quality events. Phase 7 adds media assets, memory albums, reviews, complaints, and moderation actions.
 
 ## Authentication notes
 
@@ -180,6 +180,13 @@ The first migration enables PostGIS (`CREATE EXTENSION IF NOT EXISTS postgis;`).
 - Complaints follow `OPEN -> UNDER_REVIEW -> RESOLVED | DISMISSED`. Platform moderation writes immutable `moderation_actions` and `audit_logs`.
 - Live S3/MinIO credentials are not required for API tests. Production refuses `STORAGE_PROVIDER=mock`.
 
+## Admin and operations notes
+
+- Platform operators use `/api/v1/admin/*`. Organization owners and admins use `/api/v1/admin/orgs/:organizationId/*` and `/api/v1/admin/organizations/:organizationId`.
+- Administrative mutations write `audit_logs`. Role changes keep last-admin and self-demotion guards.
+- The Vue admin console at `apps/admin` signs in with `/api/v1/auth/login` and refreshes JWTs automatically.
+- Backup, restore, deployment, and risk notes live under [`docs/operations/`](./docs/operations/).
+
 ## Tests and checks
 
 ```bash
@@ -217,5 +224,8 @@ The API image runs as a non-root user, listens on port 3000, and handles `SIGTER
 
 - [`PROJECT_STATUS.md`](./PROJECT_STATUS.md)
 - [`docs/adr/`](./docs/adr/)
+- [`docs/operations/DEPLOYMENT.md`](./docs/operations/DEPLOYMENT.md)
+- [`docs/operations/BACKUP_AND_RESTORE.md`](./docs/operations/BACKUP_AND_RESTORE.md)
+- [`docs/operations/SECURITY_AND_OPERATIONAL_RISKS.md`](./docs/operations/SECURITY_AND_OPERATIONAL_RISKS.md)
 - [`apps/mobile/README.md`](./apps/mobile/README.md)
 - [`packages/contracts/README.md`](./packages/contracts/README.md)
