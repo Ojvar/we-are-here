@@ -29,6 +29,7 @@ import { LoginDto } from './dto/login.dto.js';
 import { RefreshDto } from './dto/refresh.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { ConfirmVerificationDto, RequestVerificationDto } from './dto/verify.dto.js';
+import { RateLimitService } from './rate-limit.service.js';
 import { SessionService } from './session.service.js';
 import { VerificationService } from './verification.service.js';
 
@@ -39,6 +40,7 @@ export class AuthController {
     private readonly authService: AuthService,
     private readonly sessions: SessionService,
     private readonly verification: VerificationService,
+    private readonly rateLimit: RateLimitService,
     private readonly config: AppConfigService,
     private readonly mockOutbox: MockVerificationDeliveryAdapter,
   ) {}
@@ -66,8 +68,11 @@ export class AuthController {
   @HttpCode(200)
   @ApiOperation({ summary: 'Rotate a refresh token and issue a new access token' })
   @ApiOkResponse({ type: AuthTokensDto })
-  refresh(@Body() dto: RefreshDto, @Req() request: Request): Promise<AuthTokensDto> {
-    return this.sessions.rotate(dto.refreshToken, readRequestMeta(request));
+  @ApiTooManyRequestsResponse({ description: 'Too many authentication attempts' })
+  async refresh(@Body() dto: RefreshDto, @Req() request: Request): Promise<AuthTokensDto> {
+    const meta = readRequestMeta(request);
+    await this.rateLimit.consume('refresh', meta.ip, 'refresh');
+    return this.sessions.rotate(dto.refreshToken, meta);
   }
 
   @Post('logout')

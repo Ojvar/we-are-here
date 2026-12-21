@@ -14,7 +14,7 @@ This repository is a pnpm + Turborepo monorepo:
 | `infra/`             | Docker Compose and local infrastructure notes |
 | `docs/adr/`          | Architecture Decision Records                 |
 
-Phase 8 delivers platform and organization admin APIs, the Vue admin console, backup/restore scripts, and operational runbooks on top of the Phase 1–7 product modules.
+Phase 9 is the MVP QA, hardening, and release-candidate pass on top of Phases 1–8. It does not deploy to production. See [`RELEASE_NOTES.md`](./RELEASE_NOTES.md) and [`KNOWN_ISSUES.md`](./KNOWN_ISSUES.md).
 
 ## Prerequisites
 
@@ -123,9 +123,18 @@ Prisma schema: `apps/api/prisma/schema.prisma`
 pnpm prisma:generate
 pnpm db:migrate          # create/apply a development migration
 pnpm db:migrate:deploy   # apply existing migrations
-pnpm db:seed             # Registers sandbox payment providers and default tour categories
+pnpm db:seed             # Idempotent baseline: providers, categories, plans, commission rule, local admin
 pnpm prisma:validate
 ```
+
+Clean-database verification:
+
+```bash
+export DATABASE_URL=postgresql://wearehere:wearehere_dev_password@localhost:5432/wearehere?schema=public
+./infra/scripts/verify-clean-db.sh
+```
+
+The local seed creates `admin@wearehere.local` outside production unless `SEED_ADMIN_PASSWORD` is unset in production. Change that password before any shared environment.
 
 The first migration enables PostGIS (`CREATE EXTENSION IF NOT EXISTS postgis;`). Phase 2 adds identity, organization, and audit tables. Phase 3 adds plans, subscriptions, payments, commissions, payouts, and the double-entry ledger. Phase 4 adds tours, schedules, groups, bookings, and PostGIS meeting-point/stop geography. Phase 5 adds location consent, current/history points, checkpoints, geofences, and alerts. Phase 8 adds organization verification, tour suspension, and support notes. Phase 6 adds chat conversations/messages/receipts, call sessions, PTT floor events, Driver Mode sessions, and call quality events. Phase 7 adds media assets, memory albums, reviews, complaints, and moderation actions.
 
@@ -199,6 +208,16 @@ pnpm build
 
 API tests expect PostgreSQL and Redis. With Compose running, the defaults in `apps/api/test/setup-env.ts` match the local database.
 
+Load and release-candidate checks:
+
+```bash
+./infra/scripts/run-load-test.sh
+./infra/scripts/verify-backup-restore.sh
+./infra/scripts/verify-production-containers.sh
+```
+
+Observed Phase 9 results are in [`docs/operations/QA_AND_LOAD_TEST_REPORT.md`](./docs/operations/QA_AND_LOAD_TEST_REPORT.md).
+
 ## Docker
 
 Local dependencies:
@@ -223,7 +242,10 @@ The API image runs as a non-root user, listens on port 3000, and handles `SIGTER
 ## Documentation
 
 - [`PROJECT_STATUS.md`](./PROJECT_STATUS.md)
+- [`RELEASE_NOTES.md`](./RELEASE_NOTES.md)
+- [`KNOWN_ISSUES.md`](./KNOWN_ISSUES.md)
 - [`docs/adr/`](./docs/adr/)
+- [`docs/operations/QA_AND_LOAD_TEST_REPORT.md`](./docs/operations/QA_AND_LOAD_TEST_REPORT.md)
 - [`docs/operations/DEPLOYMENT.md`](./docs/operations/DEPLOYMENT.md)
 - [`docs/operations/BACKUP_AND_RESTORE.md`](./docs/operations/BACKUP_AND_RESTORE.md)
 - [`docs/operations/SECURITY_AND_OPERATIONAL_RISKS.md`](./docs/operations/SECURITY_AND_OPERATIONAL_RISKS.md)

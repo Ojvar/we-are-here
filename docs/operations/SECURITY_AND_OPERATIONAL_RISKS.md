@@ -1,6 +1,6 @@
 # Security and operational risks
 
-Review date: 2026-12-21. Commands were executed in the Phase 8 workspace against the local toolchain.
+Review date: 2026-12-21. Commands were re-executed in the Phase 9 workspace against the local toolchain.
 
 ## Dependency audit
 
