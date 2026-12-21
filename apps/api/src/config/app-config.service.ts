@@ -131,4 +131,54 @@ export class AppConfigService {
   get locationDefaultCheckpointRadiusMeters(): number {
     return this.configService.get('LOCATION_DEFAULT_CHECKPOINT_RADIUS_METERS', { infer: true });
   }
+
+  get rtcProvider(): AppEnv['RTC_PROVIDER'] {
+    return this.configService.get('RTC_PROVIDER', { infer: true });
+  }
+
+  get livekitUrl(): string | undefined {
+    const value = this.configService.get('LIVEKIT_URL', { infer: true });
+    return value && value.length > 0 ? value : undefined;
+  }
+
+  get livekitApiKey(): string | undefined {
+    const value = this.configService.get('LIVEKIT_API_KEY', { infer: true });
+    return value && value.length > 0 ? value : undefined;
+  }
+
+  get livekitApiSecret(): string | undefined {
+    const value = this.configService.get('LIVEKIT_API_SECRET', { infer: true });
+    return value && value.length > 0 ? value : undefined;
+  }
+
+  get livekitConfigured(): boolean {
+    return Boolean(this.livekitUrl && this.livekitApiKey && this.livekitApiSecret);
+  }
+
+  get livekitTokenTtlSeconds(): number {
+    return this.configService.get('LIVEKIT_TOKEN_TTL_SECONDS', { infer: true });
+  }
+
+  get pttFloorTtlSeconds(): number {
+    return this.configService.get('PTT_FLOOR_TTL_SECONDS', { infer: true });
+  }
+
+  get chatMessageMaxLength(): number {
+    return this.configService.get('CHAT_MESSAGE_MAX_LENGTH', { infer: true });
+  }
+
+  get chatAttachmentMaxBytes(): number {
+    return this.configService.get('CHAT_ATTACHMENT_MAX_BYTES', { infer: true });
+  }
+
+  get turnUrls(): string[] {
+    const raw = this.configService.get('TURN_URLS', { infer: true });
+    if (!raw) {
+      return [];
+    }
+    return raw
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter((entry) => entry.length > 0);
+  }
 }

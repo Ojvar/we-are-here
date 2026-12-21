@@ -1,0 +1,27 @@
+# Example LiveKit server config. Copy to livekit.yaml and replace placeholders.
+# Never commit real API secrets.
+
+port: 7880
+bind_addresses:
+  - 0.0.0.0
+
+rtc:
+  tcp_port: 7881
+  port_range_start: 50000
+  port_range_end: 60000
+  use_external_ip: true
+  stun_servers:
+    - stun.l.google.com:19302
+
+redis:
+  address: CHANGE_ME_REDIS_HOST:6379
+
+keys:
+  CHANGE_ME_LIVEKIT_API_KEY: CHANGE_ME_LIVEKIT_API_SECRET
+
+turn:
+  enabled: true
+  domain: turn.example.invalid
+  tls_port: 5349
+  udp_port: 3478
+  external_tls: true

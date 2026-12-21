@@ -142,6 +142,17 @@ enum AuditAction {
   GEOFENCE_RULE_CREATED
   GEOFENCE_RULE_UPDATED
   LOCATION_ALERT_ACKNOWLEDGED
+  CHAT_CONVERSATION_CREATED
+  CHAT_MESSAGE_SENT
+  CALL_SESSION_STARTED
+  CALL_SESSION_ENDED
+  CALL_TOKEN_ISSUED
+  PTT_FLOOR_ACQUIRED
+  PTT_FLOOR_RELEASED
+  PTT_FLOOR_FORCE_RELEASED
+  DRIVER_MODE_ENABLED
+  DRIVER_MODE_DISABLED
+  CALL_QUALITY_REPORTED
 }
 
 enum PlanAudience {
@@ -376,6 +387,58 @@ enum LocationAlertStatus {
   ACKNOWLEDGED
 }
 
+enum ChatConversationType {
+  GROUP
+  DIRECT
+}
+
+enum ChatMessageKind {
+  TEXT
+  PRESET
+}
+
+enum ChatPresetCode {
+  ARRIVING_SOON
+  STOPPING_NOW
+  NEED_ASSISTANCE
+  ALL_CLEAR
+}
+
+enum ChatReceiptStatus {
+  DELIVERED
+  READ
+}
+
+enum CallSessionKind {
+  VOICE
+  VIDEO
+  PTT
+}
+
+enum CallSessionStatus {
+  ACTIVE
+  ENDED
+}
+
+enum PttFloorAction {
+  ACQUIRED
+  RELEASED
+  FORCE_RELEASED
+  EXPIRED
+}
+
+enum DriverModeStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum CallQualityEventType {
+  QUALITY_DEGRADED
+  RECONNECTING
+  ICE_FAILED
+  DISCONNECTED
+}
+
 model User {
   id               String     @id @default(uuid()) @db.Uuid
   email            String?    @unique
@@ -420,6 +483,16 @@ model User {
   createdGeofenceRules    GeofenceRule[]           @relation("GeofenceCreator")
   locationAlerts          LocationAlert[]          @relation("LocationAlertSubject")
   acknowledgedAlerts      LocationAlert[]          @relation("LocationAlertAcknowledger")
+  chatParticipations      ChatParticipant[]
+  sentChatMessages        ChatMessage[]            @relation("ChatMessageSender")
+  chatReceipts            ChatMessageReceipt[]
+  createdCallSessions     CallSession[]            @relation("CallSessionCreator")
+  heldCallFloors          CallSession[]            @relation("CallFloorHolder")
+  callParticipations      CallParticipant[]
+  pttFloorEvents          PttFloorEvent[]          @relation("PttFloorEventSubject")
+  pttFloorActions         PttFloorEvent[]          @relation("PttFloorEventActor")
+  driverModeSessions      DriverModeSession[]
+  callQualityEvents       CallQualityEvent[]
 
   @@index([status])
   @@map("users")
@@ -544,7 +617,8 @@ model Organization {
   auditLogs     AuditLog[]
   subscriptions Subscription[]
   payments      Payment[]
-  tours         Tour[]
+  tours              Tour[]
+  chatConversations  ChatConversation[]
 
   @@index([status])
   @@map("organizations")
@@ -1100,6 +1174,10 @@ model TourGroup {
   checkpointCheckins    CheckpointCheckin[]
   geofenceRules         GeofenceRule[]
   locationAlerts        LocationAlert[]
+  chatConversations     ChatConversation[]
+  callSessions          CallSession[]
+  driverModeSessions    DriverModeSession[]
+  callQualityEvents     CallQualityEvent[]
 
   @@index([tourId, status])
   @@index([startsAt, status])
@@ -1360,4 +1438,179 @@ model LocationAlert {
   @@index([tourGroupId, status, lastTriggeredAt])
   @@index([tourGroupId, userId, type, lastTriggeredAt])
   @@map("location_alerts")
+}
+
+model ChatConversation {
+  id                   String                @id @default(uuid()) @db.Uuid
+  type                 ChatConversationType
+  tourGroupId          String?               @map("tour_group_id") @db.Uuid
+  organizationId       String?               @map("organization_id") @db.Uuid
+  directPairKey        String?               @unique @map("direct_pair_key")
+  groupConversationKey String?               @unique @map("group_conversation_key")
+  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tourGroup     TourGroup?           @relation(fields: [tourGroupId], references: [id], onDelete: Cascade)
+  organization  Organization?        @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  participants  ChatParticipant[]
+  messages      ChatMessage[]
+  receipts      ChatMessageReceipt[]
+
+  @@index([tourGroupId, type])
+  @@index([type, updatedAt])
+  @@map("chat_conversations")
+}
+
+model ChatParticipant {
+  id              String    @id @default(uuid()) @db.Uuid
+  conversationId  String    @map("conversation_id") @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  joinedAt        DateTime  @default(now()) @map("joined_at") @db.Timestamptz(3)
+  lastReadAt      DateTime? @map("last_read_at") @db.Timestamptz(3)
+
+  conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+  @@map("chat_participants")
+}
+
+model ChatMessage {
+  id                    String           @id @default(uuid()) @db.Uuid
+  conversationId        String           @map("conversation_id") @db.Uuid
+  senderId              String           @map("sender_id") @db.Uuid
+  clientMessageId       String           @map("client_message_id")
+  kind                  ChatMessageKind  @default(TEXT)
+  body                  String?
+  presetCode            ChatPresetCode?  @map("preset_code")
+  attachmentUrl         String?          @map("attachment_url")
+  attachmentMimeType    String?          @map("attachment_mime_type")
+  attachmentSizeBytes   Int?             @map("attachment_size_bytes")
+  attachmentChecksum    String?          @map("attachment_checksum")
+  createdAt             DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  conversation ChatConversation     @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User                 @relation("ChatMessageSender", fields: [senderId], references: [id], onDelete: Restrict)
+  receipts     ChatMessageReceipt[]
+
+  @@unique([conversationId, senderId, clientMessageId])
+  @@index([conversationId, createdAt, id])
+  @@map("chat_messages")
+}
+
+model ChatMessageReceipt {
+  id              String             @id @default(uuid()) @db.Uuid
+  conversationId  String             @map("conversation_id") @db.Uuid
+  messageId       String             @map("message_id") @db.Uuid
+  userId          String             @map("user_id") @db.Uuid
+  status          ChatReceiptStatus
+  deliveredAt     DateTime?          @map("delivered_at") @db.Timestamptz(3)
+  readAt          DateTime?          @map("read_at") @db.Timestamptz(3)
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  message      ChatMessage      @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user         User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([messageId, userId])
+  @@index([conversationId, userId, updatedAt])
+  @@map("chat_message_receipts")
+}
+
+model CallSession {
+  id                 String            @id @default(uuid()) @db.Uuid
+  tourGroupId        String            @map("tour_group_id") @db.Uuid
+  createdByUserId    String            @map("created_by_user_id") @db.Uuid
+  kind               CallSessionKind
+  status             CallSessionStatus @default(ACTIVE)
+  roomName           String            @unique @map("room_name")
+  floorHolderUserId  String?           @map("floor_holder_user_id") @db.Uuid
+  floorAcquiredAt    DateTime?         @map("floor_acquired_at") @db.Timestamptz(3)
+  floorExpiresAt     DateTime?         @map("floor_expires_at") @db.Timestamptz(3)
+  startedAt          DateTime          @default(now()) @map("started_at") @db.Timestamptz(3)
+  endedAt            DateTime?         @map("ended_at") @db.Timestamptz(3)
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tourGroup     TourGroup          @relation(fields: [tourGroupId], references: [id], onDelete: Cascade)
+  createdBy     User               @relation("CallSessionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  floorHolder   User?              @relation("CallFloorHolder", fields: [floorHolderUserId], references: [id], onDelete: SetNull)
+  participants  CallParticipant[]
+  floorEvents   PttFloorEvent[]
+  qualityEvents CallQualityEvent[]
+
+  @@index([tourGroupId, status, startedAt])
+  @@map("call_sessions")
+}
+
+model CallParticipant {
+  id         String    @id @default(uuid()) @db.Uuid
+  sessionId  String    @map("session_id") @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  joinedAt   DateTime  @default(now()) @map("joined_at") @db.Timestamptz(3)
+  leftAt     DateTime? @map("left_at") @db.Timestamptz(3)
+
+  session CallSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([sessionId, userId])
+  @@index([userId, joinedAt])
+  @@map("call_participants")
+}
+
+model PttFloorEvent {
+  id           String         @id @default(uuid()) @db.Uuid
+  sessionId    String         @map("session_id") @db.Uuid
+  userId       String         @map("user_id") @db.Uuid
+  actorUserId  String         @map("actor_user_id") @db.Uuid
+  action       PttFloorAction
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  session CallSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User        @relation("PttFloorEventSubject", fields: [userId], references: [id], onDelete: Restrict)
+  actor   User        @relation("PttFloorEventActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([sessionId, createdAt])
+  @@map("ptt_floor_events")
+}
+
+model DriverModeSession {
+  id           String            @id @default(uuid()) @db.Uuid
+  tourGroupId  String            @map("tour_group_id") @db.Uuid
+  userId       String            @map("user_id") @db.Uuid
+  status       DriverModeStatus  @default(INACTIVE)
+  enabledAt    DateTime?         @map("enabled_at") @db.Timestamptz(3)
+  disabledAt   DateTime?         @map("disabled_at") @db.Timestamptz(3)
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tourGroup TourGroup @relation(fields: [tourGroupId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([tourGroupId, userId])
+  @@index([tourGroupId, status])
+  @@map("driver_mode_sessions")
+}
+
+model CallQualityEvent {
+  id           String                @id @default(uuid()) @db.Uuid
+  sessionId    String                @map("session_id") @db.Uuid
+  tourGroupId  String                @map("tour_group_id") @db.Uuid
+  userId       String                @map("user_id") @db.Uuid
+  type         CallQualityEventType
+  packetLossPct Decimal?             @map("packet_loss_pct") @db.Decimal(5, 2)
+  rttMs        Int?                  @map("rtt_ms")
+  jitterMs     Int?                  @map("jitter_ms")
+  fallbackHint String?               @map("fallback_hint")
+  createdAt    DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  session   CallSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  tourGroup TourGroup   @relation(fields: [tourGroupId], references: [id], onDelete: Cascade)
+  user      User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([sessionId, createdAt])
+  @@index([tourGroupId, createdAt])
+  @@map("call_quality_events")
 }

@@ -29,6 +29,7 @@ const validEnv = {
   LOCATION_ALERT_COOLDOWN_SECONDS: '300',
   LOCATION_STALE_SIGNAL_SECONDS: '180',
   LOCATION_DEFAULT_CHECKPOINT_RADIUS_METERS: '50',
+  RTC_PROVIDER: 'mock',
 };
 
 describe('parseEnv', () => {
@@ -85,6 +86,10 @@ describe('parseEnv', () => {
 
   it('rejects an unknown map provider', () => {
     expect(() => parseEnv({ ...validEnv, MAP_PROVIDER: 'neshan' })).toThrow(/MAP_PROVIDER/);
+  });
+
+  it('rejects livekit RTC without credentials', () => {
+    expect(() => parseEnv({ ...validEnv, RTC_PROVIDER: 'livekit' })).toThrow(/LIVEKIT/);
   });
 });
 

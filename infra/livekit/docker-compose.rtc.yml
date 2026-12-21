@@ -1,0 +1,25 @@
+# Optional local RTC profile. Not started by the default Compose file.
+# Usage:
+#   docker compose -f infra/livekit/docker-compose.rtc.yml --profile rtc up -d
+# Replace CHANGE_ME values before any shared or production use.
+
+services:
+  livekit:
+    profiles: ['rtc']
+    image: livekit/livekit-server:v1.8.4
+    command: ['--config', '/etc/livekit.yaml']
+    ports:
+      - '7880:7880'
+      - '7881:7881'
+      - '50000-50100:50000-50100/udp'
+    volumes:
+      - ./livekit.yaml.example:/etc/livekit.yaml:ro
+    environment:
+      LIVEKIT_KEYS: 'CHANGE_ME_LIVEKIT_API_KEY: CHANGE_ME_LIVEKIT_API_SECRET'
+
+  coturn:
+    profiles: ['rtc']
+    image: coturn/coturn:4.6.3
+    network_mode: host
+    volumes:
+      - ../coturn/turnserver.conf.example:/etc/coturn/turnserver.conf:ro

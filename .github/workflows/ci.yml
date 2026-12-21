@@ -65,6 +65,14 @@ jobs:
       LOCATION_ALERT_COOLDOWN_SECONDS: 300
       LOCATION_STALE_SIGNAL_SECONDS: 180
       LOCATION_DEFAULT_CHECKPOINT_RADIUS_METERS: 50
+      RTC_PROVIDER: livekit
+      LIVEKIT_URL: wss://livekit.test.local
+      LIVEKIT_API_KEY: test-livekit-api-key
+      LIVEKIT_API_SECRET: test-livekit-api-secret-value-32
+      LIVEKIT_TOKEN_TTL_SECONDS: 600
+      PTT_FLOOR_TTL_SECONDS: 30
+      CHAT_MESSAGE_MAX_LENGTH: 4000
+      CHAT_ATTACHMENT_MAX_BYTES: 10485760
     steps:
       - name: Checkout
         uses: actions/checkout@v4

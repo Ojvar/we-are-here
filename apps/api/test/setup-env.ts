@@ -36,3 +36,12 @@ process.env.LOCATION_ALERT_COOLDOWN_SECONDS = process.env.LOCATION_ALERT_COOLDOW
 process.env.LOCATION_STALE_SIGNAL_SECONDS = process.env.LOCATION_STALE_SIGNAL_SECONDS ?? '180';
 process.env.LOCATION_DEFAULT_CHECKPOINT_RADIUS_METERS =
   process.env.LOCATION_DEFAULT_CHECKPOINT_RADIUS_METERS ?? '50';
+process.env.RTC_PROVIDER = process.env.RTC_PROVIDER ?? 'livekit';
+process.env.LIVEKIT_URL = process.env.LIVEKIT_URL ?? 'wss://livekit.test.local';
+process.env.LIVEKIT_API_KEY = process.env.LIVEKIT_API_KEY ?? 'test-livekit-api-key';
+process.env.LIVEKIT_API_SECRET =
+  process.env.LIVEKIT_API_SECRET ?? 'test-livekit-api-secret-value-32';
+process.env.LIVEKIT_TOKEN_TTL_SECONDS = process.env.LIVEKIT_TOKEN_TTL_SECONDS ?? '600';
+process.env.PTT_FLOOR_TTL_SECONDS = process.env.PTT_FLOOR_TTL_SECONDS ?? '30';
+process.env.CHAT_MESSAGE_MAX_LENGTH = process.env.CHAT_MESSAGE_MAX_LENGTH ?? '4000';
+process.env.CHAT_ATTACHMENT_MAX_BYTES = process.env.CHAT_ATTACHMENT_MAX_BYTES ?? '10485760';

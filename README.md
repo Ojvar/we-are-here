@@ -14,7 +14,7 @@ This repository is a pnpm + Turborepo monorepo:
 | `infra/`             | Docker Compose and local infrastructure notes |
 | `docs/adr/`          | Architecture Decision Records                 |
 
-Phase 5 delivers live location and tour operations on top of tours, bookings, and groups. Chat, voice, and video are later phases.
+Phase 6 delivers group/direct chat, LiveKit voice/video/PTT, and Driver Mode on top of live location and tour operations. Memories, reviews, and moderation are later phases.
 
 ## Prerequisites
 
@@ -93,6 +93,15 @@ See [`.env.example`](./.env.example). Required API variables:
 | `LOCATION_ALERT_COOLDOWN_SECONDS`           | Default geofence/alert cooldown                                  |
 | `LOCATION_STALE_SIGNAL_SECONDS`             | Age after which a current point is stale                         |
 | `LOCATION_DEFAULT_CHECKPOINT_RADIUS_METERS` | Default checkpoint proximity radius                              |
+| `RTC_PROVIDER`                              | `mock` or `livekit`. Mock is refused in production.              |
+| `LIVEKIT_URL`                               | LiveKit WebSocket URL when RTC credentials are configured        |
+| `LIVEKIT_API_KEY`                           | LiveKit API key                                                  |
+| `LIVEKIT_API_SECRET`                        | LiveKit API secret                                               |
+| `LIVEKIT_TOKEN_TTL_SECONDS`                 | Signed LiveKit token lifetime                                    |
+| `PTT_FLOOR_TTL_SECONDS`                     | Automatic PTT floor expiration                                   |
+| `CHAT_MESSAGE_MAX_LENGTH`                   | Maximum chat text length                                         |
+| `CHAT_ATTACHMENT_MAX_BYTES`                 | Maximum attachment metadata size                                 |
+| `TURN_URLS`                                 | Optional comma-separated TURN URLs advertised to clients         |
 
 Never commit `.env` or real secrets.
 
@@ -108,7 +117,7 @@ pnpm db:seed             # Registers sandbox payment providers and default tour 
 pnpm prisma:validate
 ```
 
-The first migration enables PostGIS (`CREATE EXTENSION IF NOT EXISTS postgis;`). Phase 2 adds identity, organization, and audit tables. Phase 3 adds plans, subscriptions, payments, commissions, payouts, and the double-entry ledger. Phase 4 adds tours, schedules, groups, bookings, and PostGIS meeting-point/stop geography. Phase 5 adds location consent, current/history points, checkpoints, geofences, and alerts.
+The first migration enables PostGIS (`CREATE EXTENSION IF NOT EXISTS postgis;`). Phase 2 adds identity, organization, and audit tables. Phase 3 adds plans, subscriptions, payments, commissions, payouts, and the double-entry ledger. Phase 4 adds tours, schedules, groups, bookings, and PostGIS meeting-point/stop geography. Phase 5 adds location consent, current/history points, checkpoints, geofences, and alerts. Phase 6 adds chat conversations/messages/receipts, call sessions, PTT floor events, Driver Mode sessions, and call quality events.
 
 ## Authentication notes
 
@@ -141,6 +150,16 @@ The first migration enables PostGIS (`CREATE EXTENSION IF NOT EXISTS postgis;`).
 - Live updates use Socket.IO namespace `/location`. Clients authenticate with the access token, join `group:<groupId>`, and emit `location:update`. HTTP ingest remains available at `POST /api/v1/tour-groups/:groupId/locations`.
 - Group map snapshots, checkpoints, proximity check-in, geofence rules, and leader alert acknowledgement are group-scoped. Cross-group access returns `403`.
 - Users can delete their own location history. Expired history is removed by the retention policy. Coordinates are redacted from logs.
+
+## Chat, voice, video, and Driver Mode notes
+
+- Group chat is created with `POST /api/v1/tour-groups/:groupId/chat`. Direct chat uses `POST /api/v1/chat/direct` and requires a shared active tour group or organization.
+- Message sends are idempotent on `clientMessageId`. History and receipts use cursor/limit pagination. Attachment payloads accept HTTPS URL, MIME type, size, and SHA-256 checksum metadata only.
+- Realtime chat uses Socket.IO namespace `/chat`. Clients authenticate with the access token, join `conversation:<conversationId>`, send `message:send`, and catch up with `conversation:catchup`.
+- Call sessions are created with `POST /api/v1/tour-groups/:groupId/calls`. Tokens come from `POST /api/v1/tour-groups/:groupId/calls/:sessionId/token` after membership checks.
+- PTT floor control is atomic: acquire, release, and leader force-release. A second speaker is rejected while the floor is held.
+- Driver Mode blocks manual text composition and video token publish with `DRIVER_MODE_RESTRICTED`. Preset statuses and PTT remain available.
+- Live LiveKit/TURN servers are not required for API tests. Production refuses `RTC_PROVIDER=mock`.
 
 ## Tests and checks
 

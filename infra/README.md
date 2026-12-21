@@ -37,3 +37,15 @@ docker compose down
 ```
 
 Named volumes persist Postgres, Redis, and MinIO data across restarts.
+
+## Phase 6 LiveKit and TURN templates
+
+Live media is optional for local API work. Token issuance uses the sandbox mock adapter unless LiveKit credentials are configured.
+
+| Path                                                                 | Purpose                                       |
+| -------------------------------------------------------------------- | --------------------------------------------- |
+| [`livekit/livekit.yaml.example`](./livekit/livekit.yaml.example)     | LiveKit server template with placeholder keys |
+| [`coturn/turnserver.conf.example`](./coturn/turnserver.conf.example) | TURN/TLS relay template                       |
+| [`livekit/docker-compose.rtc.yml`](./livekit/docker-compose.rtc.yml) | Optional `rtc` Compose profile                |
+
+These files contain placeholders only. Do not bake API secrets, TURN secrets, or TLS private keys into images or git.

@@ -64,6 +64,15 @@ export const envSchema = z.object({
   LOCATION_ALERT_COOLDOWN_SECONDS: z.coerce.number().int().min(0).max(86400).default(300),
   LOCATION_STALE_SIGNAL_SECONDS: z.coerce.number().int().min(30).max(86400).default(180),
   LOCATION_DEFAULT_CHECKPOINT_RADIUS_METERS: z.coerce.number().int().min(5).max(5000).default(50),
+  RTC_PROVIDER: z.enum(['mock', 'livekit']).default('mock'),
+  LIVEKIT_URL: z.string().optional(),
+  LIVEKIT_API_KEY: z.string().optional(),
+  LIVEKIT_API_SECRET: z.string().optional(),
+  LIVEKIT_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(86400).default(600),
+  PTT_FLOOR_TTL_SECONDS: z.coerce.number().int().min(5).max(300).default(30),
+  CHAT_MESSAGE_MAX_LENGTH: z.coerce.number().int().min(1).max(8000).default(4000),
+  CHAT_ATTACHMENT_MAX_BYTES: z.coerce.number().int().min(1).max(52_428_800).default(10_485_760),
+  TURN_URLS: z.string().optional(),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
@@ -92,6 +101,28 @@ export function parseEnv(raw: Record<string, unknown>): AppEnv {
   if (result.data.NODE_ENV === 'production' && result.data.MAP_PROVIDER === 'mock') {
     throw new Error(
       'Invalid environment configuration: MAP_PROVIDER=mock is a sandbox adapter and cannot be used in production',
+    );
+  }
+
+  const livekitConfigured = Boolean(
+    result.data.LIVEKIT_URL && result.data.LIVEKIT_API_KEY && result.data.LIVEKIT_API_SECRET,
+  );
+
+  if (result.data.RTC_PROVIDER === 'livekit' && !livekitConfigured) {
+    throw new Error(
+      'Invalid environment configuration: RTC_PROVIDER=livekit requires LIVEKIT_URL, LIVEKIT_API_KEY, and LIVEKIT_API_SECRET',
+    );
+  }
+
+  if (result.data.NODE_ENV === 'production' && result.data.RTC_PROVIDER === 'mock') {
+    throw new Error(
+      'Invalid environment configuration: RTC_PROVIDER=mock is a sandbox adapter and cannot be used in production',
+    );
+  }
+
+  if (result.data.NODE_ENV === 'production' && !livekitConfigured) {
+    throw new Error(
+      'Invalid environment configuration: production RTC requires LIVEKIT_URL, LIVEKIT_API_KEY, and LIVEKIT_API_SECRET',
     );
   }
 
