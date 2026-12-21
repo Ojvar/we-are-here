@@ -5,5 +5,10 @@ export default defineConfig({
   plugins: [vue()],
   server: {
     port: 5173,
+    proxy: {
+      '/api': 'http://localhost:3000',
+      '/health': 'http://localhost:3000',
+      '/ready': 'http://localhost:3000',
+    },
   },
 });

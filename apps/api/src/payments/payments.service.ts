@@ -6,7 +6,6 @@ import {
   Injectable,
   NotFoundException,
   UnauthorizedException,
-  forwardRef,
 } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { sha256Hex } from '../common/crypto/hash.js';
@@ -23,7 +22,8 @@ import {
   subtractMinorUnits,
 } from '../money/money.js';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service.js';
-import { BookingsService } from '../bookings/bookings.service.js';
+import { BOOKINGS_SERVICE } from '../bookings/bookings.tokens.js';
+import type { BookingsService } from '../bookings/bookings.service.js';
 import type { CheckoutDto } from './dto/checkout.dto.js';
 import type { ListPaymentsQueryDto } from './dto/list-payments-query.dto.js';
 import type { PaymentCallbackDto } from './dto/payment-callback.dto.js';
@@ -38,7 +38,7 @@ export class PaymentsService {
     private readonly ledger: LedgerService,
     private readonly commissions: CommissionsService,
     private readonly audit: AuditService,
-    @Inject(forwardRef(() => BookingsService))
+    @Inject(BOOKINGS_SERVICE)
     private readonly bookings: BookingsService,
   ) {}
 

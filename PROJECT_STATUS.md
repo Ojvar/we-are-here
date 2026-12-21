@@ -99,7 +99,7 @@
 
 ## Phase 7 — Memories, Reviews, Complaints, and Moderation
 
-- Status: **DONE** (implementation complete; awaiting explicit approval before Phase 8)
+- Status: **DONE** (approved and merged)
 - Scope delivered:
   - Replaceable `StorageAdapter` with S3-compatible presigned upload/download and a sandbox mock adapter refused in production
   - Private-by-default `media_assets` with MIME allowlist, size limits, SHA-256 verification, and authorized short-lived download URLs
@@ -111,6 +111,19 @@
 - Out of scope: full admin web panel UI, production deployment/backup runbooks, Flutter mobile rewrite
 - Provider limitation: live S3/MinIO/ArvanCloud/R2 credentials are not configured in this environment. Phase 7 uses the documented sandbox storage adapter for local and CI verification.
 
+## Phase 8 — Admin and Operational Readiness
+
+- Status: **DONE** (implementation complete; awaiting explicit approval before Phase 9)
+- Scope delivered:
+  - Platform and organization admin APIs for users, organizations, tours, subscriptions, complaints, memories, support notes, dashboards, and audit logs
+  - `PLATFORM_ADMIN` platform-wide access and organization `OWNER`/`ADMIN` tenant scoping, with `403` for cross-org and non-admin callers
+  - Mandatory `audit_logs` writes for administrative mutations, plus last-admin and self-demotion guards
+  - Vue 3 admin console with login, route guards, JWT refresh, and management views
+  - PostgreSQL backup/restore scripts and a verified local restore drill
+  - Deployment, backup, and security runbooks plus ADR-021
+- Out of scope: full load-test/release-candidate sign-off, Flutter mobile rewrite, automatic production deployment
+- Provider limitation: live payment, map, RTC, and object-storage credentials remain unconfigured. Local and CI verification continue to use the documented sandbox adapters.
+
 ## Next
 
-Phase 8 — Admin and Operational Readiness, after explicit approval.
+Phase 9 — MVP QA, Hardening, and Release Candidate, after explicit approval.

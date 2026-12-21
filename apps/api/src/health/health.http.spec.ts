@@ -18,6 +18,8 @@ describe('Health HTTP endpoints', () => {
       exclude: [
         { path: 'health', method: RequestMethod.GET },
         { path: 'ready', method: RequestMethod.GET },
+        { path: 'api/v1/health', method: RequestMethod.GET },
+        { path: 'api/v1/health/ready', method: RequestMethod.GET },
       ],
     });
     app.useGlobalFilters(new ApiExceptionFilter());
@@ -36,6 +38,14 @@ describe('Health HTTP endpoints', () => {
     expect(response.body.status).toBe('ok');
     expect(response.body.service).toBe('wearehere-api');
     expect(response.headers['x-correlation-id']).toEqual(expect.any(String));
+  });
+
+  it('GET /api/v1/health and /api/v1/health/ready expose versioned aliases', async () => {
+    const live = await request(app.getHttpServer()).get('/api/v1/health').expect(200);
+    expect(live.body.status).toBe('ok');
+
+    const ready = await request(app.getHttpServer()).get('/api/v1/health/ready').expect(200);
+    expect(ready.body.status).toBe('ok');
   });
 
   it('GET /ready reports PostgreSQL and Redis connectivity', async () => {

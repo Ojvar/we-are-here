@@ -6,7 +6,7 @@ import { BookingsService } from './bookings.service.js';
 @Module({
   imports: [forwardRef(() => PaymentsModule)],
   controllers: [BookingsController],
-  providers: [BookingsService],
-  exports: [BookingsService],
+  providers: [BookingsService, { provide: 'BOOKINGS_SERVICE', useExisting: BookingsService }],
+  exports: [BookingsService, 'BOOKINGS_SERVICE'],
 })
 export class BookingsModule {}

@@ -171,6 +171,23 @@ enum AuditAction {
   COMPLAINT_FILED
   COMPLAINT_STATUS_CHANGED
   MODERATION_ACTION_RECORDED
+  USER_SUSPENDED
+  USER_REACTIVATED
+  ORGANIZATION_VERIFIED
+  ORGANIZATION_SUSPENDED
+  ORGANIZATION_REACTIVATED
+  TOUR_FORCE_ARCHIVED
+  TOUR_SUSPENDED
+  TOUR_REACTIVATED
+  SUPPORT_NOTE_CREATED
+}
+
+enum SupportNoteTargetType {
+  USER
+  ORGANIZATION
+  BOOKING
+  COMPLAINT
+  TOUR
 }
 
 enum PlanAudience {
@@ -312,6 +329,7 @@ enum TourOwnerType {
 enum TourStatus {
   DRAFT
   PUBLISHED
+  SUSPENDED
   ARCHIVED
 }
 
@@ -604,6 +622,8 @@ model User {
   complaintsFiled         Complaint[]              @relation("ComplaintComplainant")
   complaintsAgainstLeader Complaint[]              @relation("ComplaintLeader")
   moderationActions       ModerationAction[]
+  verifiedOrganizations   Organization[]           @relation("OrganizationVerifier")
+  supportNotes            SupportNote[]
 
   @@index([status])
   @@map("users")
@@ -715,25 +735,30 @@ model UserVerification {
 }
 
 model Organization {
-  id              String             @id @default(uuid()) @db.Uuid
-  name            String
-  slug            String             @unique
-  status          OrganizationStatus @default(ACTIVE)
-  createdByUserId String             @map("created_by_user_id") @db.Uuid
-  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id               String             @id @default(uuid()) @db.Uuid
+  name             String
+  slug             String             @unique
+  status           OrganizationStatus @default(ACTIVE)
+  verifiedAt       DateTime?          @map("verified_at") @db.Timestamptz(3)
+  verifiedByUserId String?            @map("verified_by_user_id") @db.Uuid
+  createdByUserId  String             @map("created_by_user_id") @db.Uuid
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  createdBy     User                 @relation("OrganizationCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
-  members       OrganizationMember[]
-  auditLogs     AuditLog[]
-  subscriptions Subscription[]
-  payments      Payment[]
-  tours              Tour[]
-  chatConversations  ChatConversation[]
-  mediaAssets        MediaAsset[]
-  complaints         Complaint[]
+  createdBy         User                 @relation("OrganizationCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  verifiedBy        User?                @relation("OrganizationVerifier", fields: [verifiedByUserId], references: [id], onDelete: SetNull)
+  members           OrganizationMember[]
+  auditLogs         AuditLog[]
+  subscriptions     Subscription[]
+  payments          Payment[]
+  tours             Tour[]
+  chatConversations ChatConversation[]
+  mediaAssets       MediaAsset[]
+  complaints        Complaint[]
+  supportNotes      SupportNote[]
 
   @@index([status])
+  @@index([verifiedAt])
   @@map("organizations")
 }
 
@@ -1914,4 +1939,22 @@ model ModerationAction {
   @@index([targetType, targetId, createdAt])
   @@index([moderatorUserId, createdAt])
   @@map("moderation_actions")
+}
+
+model SupportNote {
+  id             String                @id @default(uuid()) @db.Uuid
+  authorUserId   String                @map("author_user_id") @db.Uuid
+  organizationId String?               @map("organization_id") @db.Uuid
+  targetType     SupportNoteTargetType @map("target_type")
+  targetId       String                @map("target_id") @db.Uuid
+  body           String
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  author       User          @relation(fields: [authorUserId], references: [id], onDelete: Restrict)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([targetType, targetId, createdAt])
+  @@index([organizationId, createdAt])
+  @@index([authorUserId, createdAt])
+  @@map("support_notes")
 }

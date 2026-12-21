@@ -22,3 +22,4 @@
 | [ADR-018](./ADR-018-livekit-ptt-driver-mode.md)                    | LiveKit, PTT, TURN/NAT, and Driver Mode    |
 | [ADR-019](./ADR-019-private-media-storage-memory-consent.md)       | Private media storage and memory consent   |
 | [ADR-020](./ADR-020-verified-reviews-auditable-moderation.md)      | Verified reviews and auditable moderation  |
+| [ADR-021](./ADR-021-admin-rbac-reporting-backup-rollback.md)       | Admin RBAC, reporting, backup, rollback    |

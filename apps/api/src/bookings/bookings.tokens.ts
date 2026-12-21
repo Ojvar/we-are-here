@@ -1,0 +1,1 @@
+export const BOOKINGS_SERVICE = 'BOOKINGS_SERVICE';

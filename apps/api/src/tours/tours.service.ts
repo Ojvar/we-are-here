@@ -237,6 +237,9 @@ export class ToursService {
     if (tour.status === 'ARCHIVED') {
       throw new ConflictException('Archived tours cannot be edited');
     }
+    if (tour.status === 'SUSPENDED') {
+      throw new ConflictException('Suspended tours cannot be edited');
+    }
 
     if (dto.timezone) {
       assertIanaTimezone(dto.timezone);
@@ -352,6 +355,9 @@ export class ToursService {
     await this.authz.requireManage(user, tour);
     if (tour.status === 'ARCHIVED') {
       throw new ConflictException('Archived tours cannot be published');
+    }
+    if (tour.status === 'SUSPENDED') {
+      throw new ConflictException('Suspended tours cannot be published');
     }
     if (tour.status === 'PUBLISHED') {
       return this.getManaged(user, tourId);

@@ -30,7 +30,11 @@
       "esbuild",
       "@parcel/watcher",
       "argon2"
-    ]
+    ],
+    "overrides": {
+      "fast-xml-parser": "5.12.1",
+      "effect": "3.22.1"
+    }
   },
   "devDependencies": {
     "prettier": "3.10.3",
