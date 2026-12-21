@@ -52,7 +52,7 @@
 
 ## Phase 4 — Tours, Bookings, and Groups
 
-- Status: **DONE** (implementation complete; awaiting explicit approval before Phase 5)
+- Status: **DONE** (approved and merged)
 - Scope delivered:
   - Tour categories, tours, schedules/occurrences, meeting points, ordered stops, and media URL metadata
   - Tour lifecycle `DRAFT -> PUBLISHED -> ARCHIVED` with edit rules that protect active bookings
@@ -67,6 +67,21 @@
 - Out of scope: live location, chat, voice/video, memories/albums, reviews/complaints, full admin UI
 - Provider limitation: live Neshan, Balad, Mapbox, OpenStreetMap, and Google credentials are not configured. Phase 4 uses documented sandbox map adapters only.
 
+## Phase 5 — Live Location and Tour Operations
+
+- Status: **DONE** (implementation complete; awaiting explicit approval before Phase 6)
+- Scope delivered:
+  - Explicit per-user, per-tour-group location consent with grant, pause, resume, revoke, and default-off enforcement
+  - Tour-window and operational-status checks, plus explicit group start/end transitions that stop tracking
+  - Current location storage, append-only history, retention purge, and user deletion
+  - Authenticated Socket.IO gateway with group-scoped rooms, reconnect, stale-update protection, and duplicate-event idempotency
+  - HTTP ingest fallback and authorized group map snapshots
+  - Checkpoints, manual/proximity check-in, and leader attendance
+  - Configurable geofence and route-deviation alerts with cooldown and leader acknowledgement
+  - ADRs 015–016, Swagger updates, unit tests, and HTTP/WebSocket E2E tests
+- Out of scope: group/direct chat, LiveKit voice/video/PTT/Driver Mode, memories/albums, reviews/complaints/moderation, full admin UI
+- Device limitation: real-device battery and network measurement is deferred until mobile integration.
+
 ## Next
 
-Phase 5 — Live Location and Tour Operations, after explicit approval.
+Phase 6 — Chat, Voice, Video, and Driver Mode, after explicit approval.

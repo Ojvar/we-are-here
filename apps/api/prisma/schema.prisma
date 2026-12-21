@@ -128,6 +128,20 @@ enum AuditAction {
   BOOKING_RESERVED
   BOOKING_CONFIRMED
   BOOKING_CANCELED
+  TOUR_GROUP_STARTED
+  TOUR_GROUP_ENDED
+  LOCATION_CONSENT_GRANTED
+  LOCATION_CONSENT_PAUSED
+  LOCATION_CONSENT_RESUMED
+  LOCATION_CONSENT_REVOKED
+  LOCATION_HISTORY_DELETED
+  LOCATION_HISTORY_PURGED
+  CHECKPOINT_CREATED
+  CHECKPOINT_UPDATED
+  CHECKPOINT_CHECKED_IN
+  GEOFENCE_RULE_CREATED
+  GEOFENCE_RULE_UPDATED
+  LOCATION_ALERT_ACKNOWLEDGED
 }
 
 enum PlanAudience {
@@ -323,6 +337,45 @@ enum BookingStatus {
   CANCELED
 }
 
+enum LocationConsentStatus {
+  GRANTED
+  PAUSED
+  REVOKED
+}
+
+enum LocationSharingMode {
+  LIVE
+  PAUSED
+}
+
+enum LocationConsentAction {
+  GRANTED
+  PAUSED
+  RESUMED
+  REVOKED
+}
+
+enum CheckpointCheckinMethod {
+  MANUAL
+  PROXIMITY
+}
+
+enum GeofenceRuleKind {
+  CIRCULAR
+  ROUTE_DEVIATION
+}
+
+enum LocationAlertType {
+  GEOFENCE_EXIT
+  ROUTE_DEVIATION
+  STALE_SIGNAL
+}
+
+enum LocationAlertStatus {
+  OPEN
+  ACKNOWLEDGED
+}
+
 model User {
   id               String     @id @default(uuid()) @db.Uuid
   email            String?    @unique
@@ -358,6 +411,15 @@ model User {
   tourGroupLeaderships    TourGroupLeader[]
   tourGroupMemberships    TourGroupMember[]
   bookings                Booking[]                @relation("BookingBooker")
+  locationConsents        LocationConsent[]
+  locationConsentEvents   LocationConsentEvent[]   @relation("LocationConsentEventActor")
+  memberCurrentLocations  MemberCurrentLocation[]
+  locationHistory         LocationHistory[]
+  createdCheckpoints      TourGroupCheckpoint[]    @relation("CheckpointCreator")
+  checkpointCheckins      CheckpointCheckin[]
+  createdGeofenceRules    GeofenceRule[]           @relation("GeofenceCreator")
+  locationAlerts          LocationAlert[]          @relation("LocationAlertSubject")
+  acknowledgedAlerts      LocationAlert[]          @relation("LocationAlertAcknowledger")
 
   @@index([status])
   @@map("users")
@@ -986,7 +1048,8 @@ model TourStop {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  tour Tour @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  tour        Tour                  @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  checkpoints TourGroupCheckpoint[]
 
   @@unique([tourId, sortOrder])
   @@index([tourId, sortOrder])
@@ -1024,11 +1087,19 @@ model TourGroup {
   createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  tour     Tour              @relation(fields: [tourId], references: [id], onDelete: Restrict)
-  schedule TourSchedule?     @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
-  leaders  TourGroupLeader[]
-  members  TourGroupMember[]
-  bookings Booking[]
+  tour                  Tour                    @relation(fields: [tourId], references: [id], onDelete: Restrict)
+  schedule              TourSchedule?           @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  leaders               TourGroupLeader[]
+  members               TourGroupMember[]
+  bookings              Booking[]
+  locationConsents      LocationConsent[]
+  locationConsentEvents LocationConsentEvent[]
+  currentLocations      MemberCurrentLocation[]
+  locationHistory       LocationHistory[]
+  checkpoints           TourGroupCheckpoint[]
+  checkpointCheckins    CheckpointCheckin[]
+  geofenceRules         GeofenceRule[]
+  locationAlerts        LocationAlert[]
 
   @@index([tourId, status])
   @@index([startsAt, status])
@@ -1109,4 +1180,184 @@ model BookingParticipant {
 
   @@index([bookingId])
   @@map("booking_participants")
+}
+
+model LocationConsent {
+  id           String                 @id @default(uuid()) @db.Uuid
+  tourGroupId  String                 @map("tour_group_id") @db.Uuid
+  userId       String                 @map("user_id") @db.Uuid
+  status       LocationConsentStatus  @default(REVOKED)
+  sharingMode  LocationSharingMode    @default(PAUSED) @map("sharing_mode")
+  grantedAt    DateTime?              @map("granted_at") @db.Timestamptz(3)
+  pausedAt     DateTime?              @map("paused_at") @db.Timestamptz(3)
+  resumedAt    DateTime?              @map("resumed_at") @db.Timestamptz(3)
+  revokedAt    DateTime?              @map("revoked_at") @db.Timestamptz(3)
+  createdAt    DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tourGroup TourGroup               @relation(fields: [tourGroupId], references: [id], onDelete: Cascade)
+  user      User                    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  events    LocationConsentEvent[]
+
+  @@unique([tourGroupId, userId])
+  @@index([userId, status])
+  @@map("location_consents")
+}
+
+model LocationConsentEvent {
+  id          String                 @id @default(uuid()) @db.Uuid
+  consentId   String                 @map("consent_id") @db.Uuid
+  tourGroupId String                 @map("tour_group_id") @db.Uuid
+  userId      String                 @map("user_id") @db.Uuid
+  actorUserId String                 @map("actor_user_id") @db.Uuid
+  action      LocationConsentAction
+  createdAt   DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  consent   LocationConsent @relation(fields: [consentId], references: [id], onDelete: Cascade)
+  tourGroup TourGroup       @relation(fields: [tourGroupId], references: [id], onDelete: Cascade)
+  actor     User            @relation("LocationConsentEventActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([consentId, createdAt])
+  @@index([tourGroupId, userId, createdAt])
+  @@map("location_consent_events")
+}
+
+model MemberCurrentLocation {
+  id               String                                 @id @default(uuid()) @db.Uuid
+  tourGroupId      String                                 @map("tour_group_id") @db.Uuid
+  userId           String                                 @map("user_id") @db.Uuid
+  latitude         Decimal                                @db.Decimal(9, 6)
+  longitude        Decimal                                @db.Decimal(9, 6)
+  accuracyMeters   Decimal?                               @map("accuracy_meters") @db.Decimal(8, 2)
+  headingDegrees   Decimal?                               @map("heading_degrees") @db.Decimal(6, 2)
+  speedMps         Decimal?                               @map("speed_mps") @db.Decimal(8, 3)
+  recordedAt       DateTime                               @map("recorded_at") @db.Timestamptz(3)
+  serverReceivedAt DateTime                               @map("server_received_at") @db.Timestamptz(3)
+  clientEventId    String                                 @map("client_event_id")
+  sequence         Int?
+  location         Unsupported("geography(Point,4326)")?
+  createdAt        DateTime                               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tourGroup TourGroup @relation(fields: [tourGroupId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([tourGroupId, userId])
+  @@index([tourGroupId, recordedAt])
+  @@map("member_current_locations")
+}
+
+model LocationHistory {
+  id               String                                 @id @default(uuid()) @db.Uuid
+  tourGroupId      String                                 @map("tour_group_id") @db.Uuid
+  userId           String                                 @map("user_id") @db.Uuid
+  latitude         Decimal                                @db.Decimal(9, 6)
+  longitude        Decimal                                @db.Decimal(9, 6)
+  accuracyMeters   Decimal?                               @map("accuracy_meters") @db.Decimal(8, 2)
+  headingDegrees   Decimal?                               @map("heading_degrees") @db.Decimal(6, 2)
+  speedMps         Decimal?                               @map("speed_mps") @db.Decimal(8, 3)
+  recordedAt       DateTime                               @map("recorded_at") @db.Timestamptz(3)
+  serverReceivedAt DateTime                               @map("server_received_at") @db.Timestamptz(3)
+  clientEventId    String                                 @map("client_event_id")
+  sequence         Int?
+  location         Unsupported("geography(Point,4326)")?
+  createdAt        DateTime                               @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  tourGroup TourGroup @relation(fields: [tourGroupId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([tourGroupId, userId, clientEventId])
+  @@index([tourGroupId, userId, recordedAt])
+  @@index([recordedAt])
+  @@map("location_history")
+}
+
+model TourGroupCheckpoint {
+  id            String                                 @id @default(uuid()) @db.Uuid
+  tourGroupId   String                                 @map("tour_group_id") @db.Uuid
+  tourStopId    String?                                @map("tour_stop_id") @db.Uuid
+  createdByUserId String                               @map("created_by_user_id") @db.Uuid
+  name          String
+  latitude      Decimal                                @db.Decimal(9, 6)
+  longitude     Decimal                                @db.Decimal(9, 6)
+  radiusMeters  Int                                    @map("radius_meters")
+  sortOrder     Int                                    @map("sort_order")
+  location      Unsupported("geography(Point,4326)")?
+  createdAt     DateTime                               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime                               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tourGroup TourGroup           @relation(fields: [tourGroupId], references: [id], onDelete: Cascade)
+  tourStop  TourStop?           @relation(fields: [tourStopId], references: [id], onDelete: SetNull)
+  createdBy User                @relation("CheckpointCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  checkins  CheckpointCheckin[]
+
+  @@unique([tourGroupId, sortOrder])
+  @@index([tourGroupId, sortOrder])
+  @@map("tour_group_checkpoints")
+}
+
+model CheckpointCheckin {
+  id           String                   @id @default(uuid()) @db.Uuid
+  checkpointId String                   @map("checkpoint_id") @db.Uuid
+  tourGroupId  String                   @map("tour_group_id") @db.Uuid
+  userId       String                   @map("user_id") @db.Uuid
+  method       CheckpointCheckinMethod
+  latitude     Decimal?                 @db.Decimal(9, 6)
+  longitude    Decimal?                 @db.Decimal(9, 6)
+  distanceMeters Decimal?               @map("distance_meters") @db.Decimal(10, 2)
+  checkedInAt  DateTime                 @default(now()) @map("checked_in_at") @db.Timestamptz(3)
+
+  checkpoint TourGroupCheckpoint @relation(fields: [checkpointId], references: [id], onDelete: Cascade)
+  tourGroup  TourGroup           @relation(fields: [tourGroupId], references: [id], onDelete: Cascade)
+  user       User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([checkpointId, userId])
+  @@index([tourGroupId, checkedInAt])
+  @@map("checkpoint_checkins")
+}
+
+model GeofenceRule {
+  id                         String           @id @default(uuid()) @db.Uuid
+  tourGroupId                String           @map("tour_group_id") @db.Uuid
+  createdByUserId            String           @map("created_by_user_id") @db.Uuid
+  kind                       GeofenceRuleKind
+  name                       String
+  enabled                    Boolean          @default(true)
+  centerLatitude             Decimal?         @map("center_latitude") @db.Decimal(9, 6)
+  centerLongitude            Decimal?         @map("center_longitude") @db.Decimal(9, 6)
+  radiusMeters               Int?             @map("radius_meters")
+  deviationThresholdMeters   Int?             @map("deviation_threshold_meters")
+  cooldownSeconds            Int              @map("cooldown_seconds")
+  createdAt                  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                  DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tourGroup TourGroup       @relation(fields: [tourGroupId], references: [id], onDelete: Cascade)
+  createdBy User            @relation("GeofenceCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  alerts    LocationAlert[]
+
+  @@index([tourGroupId, enabled])
+  @@map("geofence_rules")
+}
+
+model LocationAlert {
+  id                   String              @id @default(uuid()) @db.Uuid
+  tourGroupId          String              @map("tour_group_id") @db.Uuid
+  userId               String              @map("user_id") @db.Uuid
+  geofenceRuleId       String?             @map("geofence_rule_id") @db.Uuid
+  type                 LocationAlertType
+  status               LocationAlertStatus @default(OPEN)
+  acknowledgedByUserId String?             @map("acknowledged_by_user_id") @db.Uuid
+  acknowledgedAt       DateTime?           @map("acknowledged_at") @db.Timestamptz(3)
+  lastTriggeredAt      DateTime            @map("last_triggered_at") @db.Timestamptz(3)
+  createdAt            DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tourGroup      TourGroup     @relation(fields: [tourGroupId], references: [id], onDelete: Cascade)
+  user           User          @relation("LocationAlertSubject", fields: [userId], references: [id], onDelete: Restrict)
+  geofenceRule   GeofenceRule? @relation(fields: [geofenceRuleId], references: [id], onDelete: SetNull)
+  acknowledgedBy User?         @relation("LocationAlertAcknowledger", fields: [acknowledgedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([tourGroupId, status, lastTriggeredAt])
+  @@index([tourGroupId, userId, type, lastTriggeredAt])
+  @@map("location_alerts")
 }

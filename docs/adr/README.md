@@ -16,3 +16,5 @@
 | [ADR-012](./ADR-012-dynamic-entitlements-commission-versioning.md) | Dynamic entitlements and commissions       |
 | [ADR-013](./ADR-013-tour-group-separation-and-booking-capacity.md) | Tour/group separation and booking capacity |
 | [ADR-014](./ADR-014-map-geo-provider-adapter-boundary.md)          | Map and geo provider adapter boundary      |
+| [ADR-015](./ADR-015-live-location-privacy-consent-retention.md)    | Live location privacy, consent, retention  |
+| [ADR-016](./ADR-016-socketio-live-location-fanout.md)              | Socket.IO live location fan-out            |

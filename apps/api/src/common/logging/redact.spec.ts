@@ -27,4 +27,19 @@ describe('redactSensitive', () => {
     });
     expect(original.password).toBe('plain-text');
   });
+
+  it('redacts live location coordinates', () => {
+    const redacted = redactSensitive({
+      userId: 'user-1',
+      latitude: 35.6892,
+      longitude: 51.389,
+      nested: { accuracyMeters: 8 },
+    });
+    expect(redacted).toEqual({
+      userId: 'user-1',
+      latitude: '[Redacted]',
+      longitude: '[Redacted]',
+      nested: { accuracyMeters: '[Redacted]' },
+    });
+  });
 });

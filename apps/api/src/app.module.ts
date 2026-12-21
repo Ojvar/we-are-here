@@ -6,6 +6,7 @@ import { AuditModule } from './audit/audit.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
 import { CommissionsModule } from './commissions/commissions.module.js';
 import { GroupsModule } from './groups/groups.module.js';
+import { LocationsModule } from './locations/locations.module.js';
 import { MapsModule } from './maps/maps.module.js';
 import { ToursModule } from './tours/tours.module.js';
 import { LedgerModule } from './ledger/ledger.module.js';
@@ -64,6 +65,7 @@ import { UsersModule } from './users/users.module.js';
     ToursModule,
     GroupsModule,
     BookingsModule,
+    LocationsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },
