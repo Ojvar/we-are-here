@@ -15,7 +15,7 @@ Phase 2 needs registration, login, logout, session revocation, and verification.
 - Issue opaque refresh tokens, store only a SHA-256 hash, and rotate on every `/auth/refresh`.
 - Group refresh tokens into a `session_families` row. Presenting a rotated token marks the family `COMPROMISED` and revokes the family.
 - Access-token checks also require the session family to remain `ACTIVE`, so logout invalidates outstanding access tokens.
-- Rate-limit register/login in Redis by IP and identifier.
+- Rate-limit register/login in Redis by IP and identifier. Refresh is rate-limited by IP.
 - Deliver verification codes through `VerificationDeliveryProvider`. Phase 2 binds `MockVerificationDeliveryAdapter` only. This is not an email or SMS provider integration.
 - Keep a development/test mock outbox behind `VERIFICATION_MOCK_OUTBOX_ENABLED`. Production refuses that flag.
 

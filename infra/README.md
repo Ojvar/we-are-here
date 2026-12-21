@@ -42,6 +42,15 @@ Named volumes persist Postgres, Redis, and MinIO data across restarts.
 
 PostgreSQL dumps are created with [`scripts/backup-postgres.sh`](./scripts/backup-postgres.sh) and restored with [`scripts/restore-postgres.sh`](./scripts/restore-postgres.sh). Run [`scripts/verify-backup-restore.sh`](./scripts/verify-backup-restore.sh) for a non-destructive drill. Details: [`docs/operations/BACKUP_AND_RESTORE.md`](../docs/operations/BACKUP_AND_RESTORE.md).
 
+## Phase 9 verification scripts
+
+| Script                                                                                 | Purpose                                                                          |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [`scripts/verify-clean-db.sh`](./scripts/verify-clean-db.sh)                           | Create a fresh database, migrate, seed twice, print counts                       |
+| [`scripts/run-load-test.sh`](./scripts/run-load-test.sh)                               | Start the compiled API and run the load harness                                  |
+| [`scripts/load-test/run.mjs`](./scripts/load-test/run.mjs)                             | HTTP latency, 50-member group, WebSocket delivery, connection probe              |
+| [`scripts/verify-production-containers.sh`](./scripts/verify-production-containers.sh) | Build images, observe production mock refusal, check health/docs/admin/`SIGTERM` |
+
 ## Phase 6 LiveKit and TURN templates
 
 Live media is optional for local API work. Token issuance uses the sandbox mock adapter unless LiveKit credentials are configured.

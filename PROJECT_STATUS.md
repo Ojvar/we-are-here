@@ -113,7 +113,7 @@
 
 ## Phase 8 — Admin and Operational Readiness
 
-- Status: **DONE** (implementation complete; awaiting explicit approval before Phase 9)
+- Status: **DONE** (approved and merged)
 - Scope delivered:
   - Platform and organization admin APIs for users, organizations, tours, subscriptions, complaints, memories, support notes, dashboards, and audit logs
   - `PLATFORM_ADMIN` platform-wide access and organization `OWNER`/`ADMIN` tenant scoping, with `403` for cross-org and non-admin callers
@@ -124,6 +124,59 @@
 - Out of scope: full load-test/release-candidate sign-off, Flutter mobile rewrite, automatic production deployment
 - Provider limitation: live payment, map, RTC, and object-storage credentials remain unconfigured. Local and CI verification continue to use the documented sandbox adapters.
 
+## Phase 9 — MVP QA, Hardening, and Release Candidate
+
+- Status: **DONE** (implementation complete; awaiting review. No production deployment was performed.)
+- Scope delivered:
+  - Full-stack critical-journey QA covering identity, subscriptions, paid booking/ledger, live operations, chat/calls/PTT/Driver Mode, media/memories, reviews/complaints, and admin audit
+  - Security regression for unauthenticated, cross-tenant, and cross-group denial, Helmet/CORS, and auth rate limits
+  - P1 fixes: managed published-tour private reads now require manage rights; refresh is rate-limited
+  - Idempotent seed for providers, categories, baseline plans, default commission rule, and local admin
+  - Clean-database migrate/seed verification and repeated backup/restore drill
+  - Load/performance harness and observed VM results in `docs/operations/QA_AND_LOAD_TEST_REPORT.md`
+  - Production image build, mock-adapter production boot refusal, container health/docs/admin checks, and `SIGTERM` shutdown
+  - `RELEASE_NOTES.md`, `KNOWN_ISSUES.md`, and this status file
+- Out of scope: production deployment, live third-party providers, Flutter real-device testing
+- Provider limitation: live payment, map, RTC, storage, and mobile device verification remain unavailable. See `KNOWN_ISSUES.md`.
+
+## Final Acceptance Checklist
+
+Evidence is from the Phase 9 workspace on 2026-12-21. Status values are PASS / PARTIAL / NOT VERIFIED.
+
+| Item                                                        | Status       | Evidence                                                                                                                                                                                 |
+| ----------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Monorepo install, lint, typecheck, test, build              | PASS         | `pnpm install --frozen-lockfile`, `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` succeeded locally                                                        |
+| Prisma generate/validate and migrate deploy                 | PASS         | 8 migrations applied on the working DB and on fresh `wearehere_clean_verify`                                                                                                             |
+| Idempotent seed                                             | PASS         | `pnpm db:seed` twice; clean DB counts: providers 2, categories 3, plans 2, features 10, commission rules 1, users 1, platform admins 1                                                   |
+| Identity, org RBAC, refresh rotation                        | PASS         | Phase 2 tests plus Phase 9 journey login/refresh                                                                                                                                         |
+| Plans, entitlements, sandbox payments, ledger               | PASS         | Phase 3/4 tests plus Phase 9 paid booking commission snapshot and balanced journal                                                                                                       |
+| Tours, groups, concurrent booking capacity                  | PASS         | Phase 4 tests plus Phase 9 concurrent paid/racer bookings                                                                                                                                |
+| Live location consent, tracking stop on group end           | PASS         | Phase 5 tests plus Phase 9 Socket.IO update, checkpoint, geofence, post-end `409`                                                                                                        |
+| Chat idempotency, reconnect catch-up, PTT, Driver Mode      | PASS         | Phase 6 tests plus Phase 9 journey                                                                                                                                                       |
+| Private media, memory consent/approval, reviews, complaints | PASS         | Phase 7 tests plus Phase 9 journey                                                                                                                                                       |
+| Admin dashboards, tenant scoping, audit logs                | PASS         | Phase 8 tests plus Phase 9 dashboard/audit assertions                                                                                                                                    |
+| Cross-tenant / unauthenticated denial                       | PASS         | Phase 9 security spec; managed published-tour leak fixed                                                                                                                                 |
+| Auth rate limiting including refresh                        | PASS         | Phase 9 security spec observed HTTP `429`                                                                                                                                                |
+| Helmet/CORS headers                                         | PASS         | Container `/api/v1/health` returned Helmet headers including `X-Content-Type-Options: nosniff` and `X-Frame-Options: SAMEORIGIN`                                                         |
+| `pnpm audit --prod`                                         | PASS         | `No known vulnerabilities found`                                                                                                                                                         |
+| Full `pnpm audit`                                           | PARTIAL      | 5 dev-only advisories remain (`minimatch`/`glob`)                                                                                                                                        |
+| API p95 < 500 ms under agreed VM workload                   | PASS         | Observed HTTP p95 60.97 ms on compiled API                                                                                                                                               |
+| WebSocket delivery < 2 s                                    | PASS         | Observed chat p95 18.56 ms and location p95 23.53 ms                                                                                                                                     |
+| 50-member tour group                                        | PASS         | 50 booked members, 102 sockets, fan-out measured                                                                                                                                         |
+| 1,000 concurrent connections                                | PASS         | 1,000 HTTP health requests and 1,000 Socket.IO connections opened on this VM                                                                                                             |
+| Backup/restore drill                                        | PASS         | `backup_restore_drill=ok`, 66 tables matched                                                                                                                                             |
+| Production Docker builds                                    | PASS         | `wearehere-api:rc` and `wearehere-admin:rc` built                                                                                                                                        |
+| Production container runtime health/docs/admin/`SIGTERM`    | PARTIAL      | Images served `/api/v1/health`, `/api/v1/health/ready`, `/docs`, and admin HTML; API `SIGTERM` exit 0. Runtime used `NODE_ENV=development` because production boot refuses mock adapters |
+| Production `NODE_ENV=production` boot                       | NOT VERIFIED | Observed refusal: `PAYMENT_PROVIDER=mock` cannot be used in production; live payment/map adapters are not implemented                                                                    |
+| Live Zarinpal/IDPay/Stripe                                  | NOT VERIFIED | No live credentials                                                                                                                                                                      |
+| Live Neshan/Mapbox                                          | NOT VERIFIED | No live credentials                                                                                                                                                                      |
+| Live LiveKit/TURN                                           | NOT VERIFIED | Token signing only; no live SFU join                                                                                                                                                     |
+| Live S3/MinIO media                                         | NOT VERIFIED | Sandbox storage adapter used                                                                                                                                                             |
+| Flutter Android/iOS real-device GPS/PTT                     | NOT VERIFIED | Mobile app is still a placeholder                                                                                                                                                        |
+| Redis Socket.IO multi-instance adapter                      | NOT VERIFIED | Single-process load test only                                                                                                                                                            |
+| Unpaid booking auto-expiry worker                           | NOT VERIFIED | Not implemented                                                                                                                                                                          |
+| Production deployment                                       | NOT VERIFIED | Explicitly not performed                                                                                                                                                                 |
+
 ## Next
 
-Phase 9 — MVP QA, Hardening, and Release Candidate, after explicit approval.
+Review the Phase 9 release candidate. Do not deploy to production until live adapters, production boot, and the items in `KNOWN_ISSUES.md` are resolved.

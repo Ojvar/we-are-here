@@ -48,9 +48,6 @@ export class TourAuthzService {
   }
 
   async requirePrivateRead(user: AuthenticatedUser, tour: Tour): Promise<void> {
-    if (tour.status === 'PUBLISHED') {
-      return;
-    }
     const allowed = await this.canManage(user, tour);
     if (!allowed) {
       throw new ForbiddenException('You do not have access to this tour');
