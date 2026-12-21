@@ -91,6 +91,10 @@ describe('parseEnv', () => {
   it('rejects livekit RTC without credentials', () => {
     expect(() => parseEnv({ ...validEnv, RTC_PROVIDER: 'livekit' })).toThrow(/LIVEKIT/);
   });
+
+  it('rejects STORAGE_PROVIDER=s3 without bucket credentials', () => {
+    expect(() => parseEnv({ ...validEnv, STORAGE_PROVIDER: 's3' })).toThrow(/STORAGE_BUCKET/);
+  });
 });
 
 describe('parseCorsOrigins', () => {

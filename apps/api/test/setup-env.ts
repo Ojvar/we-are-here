@@ -45,3 +45,10 @@ process.env.LIVEKIT_TOKEN_TTL_SECONDS = process.env.LIVEKIT_TOKEN_TTL_SECONDS ??
 process.env.PTT_FLOOR_TTL_SECONDS = process.env.PTT_FLOOR_TTL_SECONDS ?? '30';
 process.env.CHAT_MESSAGE_MAX_LENGTH = process.env.CHAT_MESSAGE_MAX_LENGTH ?? '4000';
 process.env.CHAT_ATTACHMENT_MAX_BYTES = process.env.CHAT_ATTACHMENT_MAX_BYTES ?? '10485760';
+process.env.STORAGE_PROVIDER = process.env.STORAGE_PROVIDER ?? 'mock';
+process.env.STORAGE_MOCK_SIGNING_SECRET =
+  process.env.STORAGE_MOCK_SIGNING_SECRET ?? 'test-storage-mock-signing-secret-32';
+process.env.STORAGE_SIGNED_URL_TTL_SECONDS = process.env.STORAGE_SIGNED_URL_TTL_SECONDS ?? '120';
+process.env.STORAGE_PUBLIC_BASE_URL =
+  process.env.STORAGE_PUBLIC_BASE_URL ?? 'http://localhost:3000';
+process.env.MEDIA_MAX_BYTES = process.env.MEDIA_MAX_BYTES ?? '10485760';

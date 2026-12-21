@@ -84,7 +84,7 @@
 
 ## Phase 6 — Chat, Voice, Video, and Driver Mode
 
-- Status: **DONE** (implementation complete; awaiting explicit approval before Phase 7)
+- Status: **DONE** (approved and merged)
 - Scope delivered:
   - Group and direct chat with participant authorization, attachment metadata validation, delivery/read receipts, and `(conversationId, senderId, clientMessageId)` idempotency
   - Socket.IO `/chat` namespace with JWT handshake, authorized room joins, broadcast, receipt events, and reconnect catch-up
@@ -97,6 +97,20 @@
 - Out of scope: memories/albums, verified reviews/complaints/moderation, full admin UI, Flutter app rewrite
 - Provider limitation: live LiveKit/TURN credentials and real Android/iOS devices are not available in this environment. Tests sign tokens against configured test LiveKit keys and do not join a live SFU.
 
+## Phase 7 — Memories, Reviews, Complaints, and Moderation
+
+- Status: **DONE** (implementation complete; awaiting explicit approval before Phase 8)
+- Scope delivered:
+  - Replaceable `StorageAdapter` with S3-compatible presigned upload/download and a sandbox mock adapter refused in production
+  - Private-by-default `media_assets` with MIME allowlist, size limits, SHA-256 verification, and authorized short-lived download URLs
+  - Group memory albums, comments, idempotent likes, owner public-sharing consent, and leader approval
+  - Public memory reads only when owner consent and `APPROVED` + `PUBLIC_APPROVED` are both present; consent revocation hides the memory immediately
+  - Verified tour reviews for confirmed bookings on completed groups, plus public rating summaries
+  - Complaints lifecycle and immutable `moderation_actions` with `audit_logs` integration
+  - ADRs 019–020, Swagger updates, unit tests, and HTTP E2E tests
+- Out of scope: full admin web panel UI, production deployment/backup runbooks, Flutter mobile rewrite
+- Provider limitation: live S3/MinIO/ArvanCloud/R2 credentials are not configured in this environment. Phase 7 uses the documented sandbox storage adapter for local and CI verification.
+
 ## Next
 
-Phase 7 — Memories, Reviews, Complaints, and Moderation, after explicit approval.
+Phase 8 — Admin and Operational Readiness, after explicit approval.

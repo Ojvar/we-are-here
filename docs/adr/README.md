@@ -20,3 +20,5 @@
 | [ADR-016](./ADR-016-socketio-live-location-fanout.md)              | Socket.IO live location fan-out            |
 | [ADR-017](./ADR-017-chat-architecture-idempotency-socketio.md)     | Chat architecture, idempotency, reconnect  |
 | [ADR-018](./ADR-018-livekit-ptt-driver-mode.md)                    | LiveKit, PTT, TURN/NAT, and Driver Mode    |
+| [ADR-019](./ADR-019-private-media-storage-memory-consent.md)       | Private media storage and memory consent   |
+| [ADR-020](./ADR-020-verified-reviews-auditable-moderation.md)      | Verified reviews and auditable moderation  |

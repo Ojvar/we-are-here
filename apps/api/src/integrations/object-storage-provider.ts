@@ -1,18 +1,12 @@
-export interface SignedUploadRequest {
-  objectKey: string;
-  contentType: string;
-  expiresInSeconds: number;
-}
+export type {
+  SignedDownloadRequest,
+  SignedDownloadResult,
+  SignedUploadRequest,
+  SignedUploadResult,
+  StorageAdapter,
+  VerifyUploadRequest,
+  VerifyUploadResult,
+} from './storage-adapter.js';
 
-export interface SignedUploadResult {
-  uploadUrl: string;
-  objectKey: string;
-}
-
-/**
- * S3-compatible object storage boundary. Local development uses MinIO.
- * Production may bind a regional S3-compatible provider.
- */
-export interface ObjectStorageProvider {
-  createSignedUpload(request: SignedUploadRequest): Promise<SignedUploadResult>;
-}
+/** @deprecated Use StorageAdapter. Retained as the Phase 1 adapter alias. */
+export type { StorageAdapter as ObjectStorageProvider } from './storage-adapter.js';

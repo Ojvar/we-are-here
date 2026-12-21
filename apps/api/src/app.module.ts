@@ -8,7 +8,11 @@ import { CommissionsModule } from './commissions/commissions.module.js';
 import { GroupsModule } from './groups/groups.module.js';
 import { CallsModule } from './calls/calls.module.js';
 import { ChatModule } from './chat/chat.module.js';
+import { ComplaintsModule } from './complaints/complaints.module.js';
 import { DriverModeModule } from './driver-mode/driver-mode.module.js';
+import { MediaModule } from './media/media.module.js';
+import { MemoriesModule } from './memories/memories.module.js';
+import { ReviewsModule } from './reviews/reviews.module.js';
 import { LocationsModule } from './locations/locations.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
 import { MapsModule } from './maps/maps.module.js';
@@ -74,6 +78,10 @@ import { UsersModule } from './users/users.module.js';
     DriverModeModule,
     ChatModule,
     CallsModule,
+    MediaModule,
+    MemoriesModule,
+    ReviewsModule,
+    ComplaintsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

@@ -73,6 +73,24 @@ export const envSchema = z.object({
   CHAT_MESSAGE_MAX_LENGTH: z.coerce.number().int().min(1).max(8000).default(4000),
   CHAT_ATTACHMENT_MAX_BYTES: z.coerce.number().int().min(1).max(52_428_800).default(10_485_760),
   TURN_URLS: z.string().optional(),
+  STORAGE_PROVIDER: z.enum(['mock', 's3']).default('mock'),
+  STORAGE_BUCKET: z.string().optional(),
+  STORAGE_REGION: z.string().default('us-east-1'),
+  STORAGE_ENDPOINT: z.string().optional(),
+  STORAGE_ACCESS_KEY: z.string().optional(),
+  STORAGE_SECRET_KEY: z.string().optional(),
+  STORAGE_FORCE_PATH_STYLE: booleanFromString.default(true),
+  STORAGE_SIGNED_URL_TTL_SECONDS: z.coerce.number().int().min(30).max(900).default(120),
+  STORAGE_PUBLIC_BASE_URL: z.string().default('http://localhost:3000'),
+  STORAGE_MOCK_SIGNING_SECRET: z
+    .string()
+    .min(32, 'STORAGE_MOCK_SIGNING_SECRET must be at least 32 characters')
+    .default('dev-storage-mock-signing-secret-32ch'),
+  MEDIA_MAX_BYTES: z.coerce.number().int().min(1).max(52_428_800).default(10_485_760),
+  MINIO_ENDPOINT: z.string().optional(),
+  MINIO_ACCESS_KEY: z.string().optional(),
+  MINIO_SECRET_KEY: z.string().optional(),
+  MINIO_BUCKET: z.string().optional(),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
@@ -124,6 +142,23 @@ export function parseEnv(raw: Record<string, unknown>): AppEnv {
     throw new Error(
       'Invalid environment configuration: production RTC requires LIVEKIT_URL, LIVEKIT_API_KEY, and LIVEKIT_API_SECRET',
     );
+  }
+
+  if (result.data.NODE_ENV === 'production' && result.data.STORAGE_PROVIDER === 'mock') {
+    throw new Error(
+      'Invalid environment configuration: STORAGE_PROVIDER=mock is a sandbox adapter and cannot be used in production',
+    );
+  }
+
+  const storageBucket = result.data.STORAGE_BUCKET ?? result.data.MINIO_BUCKET;
+  const storageAccessKey = result.data.STORAGE_ACCESS_KEY ?? result.data.MINIO_ACCESS_KEY;
+  const storageSecretKey = result.data.STORAGE_SECRET_KEY ?? result.data.MINIO_SECRET_KEY;
+  if (result.data.STORAGE_PROVIDER === 's3') {
+    if (!storageBucket || !storageAccessKey || !storageSecretKey) {
+      throw new Error(
+        'Invalid environment configuration: STORAGE_PROVIDER=s3 requires STORAGE_BUCKET, STORAGE_ACCESS_KEY, and STORAGE_SECRET_KEY',
+      );
+    }
   }
 
   return result.data;
