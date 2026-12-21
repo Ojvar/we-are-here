@@ -1,0 +1,20 @@
+# Example coturn configuration for WebRTC relay.
+# Copy to turnserver.conf and replace placeholders. Never commit real secrets.
+
+listening-port=3478
+tls-listening-port=5349
+fingerprint
+lt-cred-mech
+realm=turn.example.invalid
+server-name=turn.example.invalid
+
+# Use a long random secret. Rotate independently of LiveKit API secrets.
+static-auth-secret=CHANGE_ME_TURN_STATIC_AUTH_SECRET
+
+cert=/etc/coturn/certs/fullchain.pem
+pkey=/etc/coturn/certs/privkey.pem
+
+no-multicast-peers
+no-cli
+no-tlsv1
+no-tlsv1_1

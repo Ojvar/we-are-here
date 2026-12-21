@@ -52,7 +52,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
         statusCode,
         error: HttpStatus[statusCode] ?? exception.name,
         message,
-        code: mapStatusToCode(statusCode),
+        code: extractErrorCode(exceptionResponse, statusCode),
         correlationId,
         timestamp,
         path,
@@ -87,6 +87,20 @@ function extractHttpMessage(
   }
 
   return fallback;
+}
+
+function extractErrorCode(exceptionResponse: string | object, statusCode: number): string {
+  if (
+    typeof exceptionResponse === 'object' &&
+    exceptionResponse !== null &&
+    'code' in exceptionResponse
+  ) {
+    const code = exceptionResponse.code;
+    if (typeof code === 'string' && code.length > 0) {
+      return code;
+    }
+  }
+  return mapStatusToCode(statusCode);
 }
 
 function mapStatusToCode(statusCode: number): string {

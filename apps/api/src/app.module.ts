@@ -6,7 +6,11 @@ import { AuditModule } from './audit/audit.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
 import { CommissionsModule } from './commissions/commissions.module.js';
 import { GroupsModule } from './groups/groups.module.js';
+import { CallsModule } from './calls/calls.module.js';
+import { ChatModule } from './chat/chat.module.js';
+import { DriverModeModule } from './driver-mode/driver-mode.module.js';
 import { LocationsModule } from './locations/locations.module.js';
+import { RealtimeModule } from './realtime/realtime.module.js';
 import { MapsModule } from './maps/maps.module.js';
 import { ToursModule } from './tours/tours.module.js';
 import { LedgerModule } from './ledger/ledger.module.js';
@@ -66,6 +70,10 @@ import { UsersModule } from './users/users.module.js';
     GroupsModule,
     BookingsModule,
     LocationsModule,
+    RealtimeModule,
+    DriverModeModule,
+    ChatModule,
+    CallsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

@@ -69,7 +69,7 @@
 
 ## Phase 5 — Live Location and Tour Operations
 
-- Status: **DONE** (implementation complete; awaiting explicit approval before Phase 6)
+- Status: **DONE** (approved and merged)
 - Scope delivered:
   - Explicit per-user, per-tour-group location consent with grant, pause, resume, revoke, and default-off enforcement
   - Tour-window and operational-status checks, plus explicit group start/end transitions that stop tracking
@@ -82,6 +82,21 @@
 - Out of scope: group/direct chat, LiveKit voice/video/PTT/Driver Mode, memories/albums, reviews/complaints/moderation, full admin UI
 - Device limitation: real-device battery and network measurement is deferred until mobile integration.
 
+## Phase 6 — Chat, Voice, Video, and Driver Mode
+
+- Status: **DONE** (implementation complete; awaiting explicit approval before Phase 7)
+- Scope delivered:
+  - Group and direct chat with participant authorization, attachment metadata validation, delivery/read receipts, and `(conversationId, senderId, clientMessageId)` idempotency
+  - Socket.IO `/chat` namespace with JWT handshake, authorized room joins, broadcast, receipt events, and reconnect catch-up
+  - LiveKit adapter boundary with signed tokens when credentials exist and a sandbox mock adapter otherwise
+  - Voice, video, and PTT call sessions with resource-authorized token issuance
+  - Atomic PTT floor acquire/release/leader force-release and TTL expiration
+  - Driver Mode restrictions for manual text chat and video publish, with preset status messages and PTT still allowed
+  - Call quality/failure telemetry and TURN/LiveKit deployment templates
+  - ADRs 017–018, Swagger updates, unit tests, and HTTP/WebSocket E2E tests
+- Out of scope: memories/albums, verified reviews/complaints/moderation, full admin UI, Flutter app rewrite
+- Provider limitation: live LiveKit/TURN credentials and real Android/iOS devices are not available in this environment. Tests sign tokens against configured test LiveKit keys and do not join a live SFU.
+
 ## Next
 
-Phase 6 — Chat, Voice, Video, and Driver Mode, after explicit approval.
+Phase 7 — Memories, Reviews, Complaints, and Moderation, after explicit approval.
