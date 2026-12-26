@@ -99,7 +99,7 @@ async function evaluate(expression) {
 }
 
 async function screenshot(name) {
-  await delay(700);
+  await delay(900);
   const { data } = await send('Page.captureScreenshot', {
     format: 'png',
     captureBeyondViewport: true,
@@ -107,6 +107,17 @@ async function screenshot(name) {
   const file = path.join(outDir, `${name}.png`);
   await writeFile(file, Buffer.from(data, 'base64'));
   process.stdout.write(`wrote ${file}\n`);
+}
+
+async function waitFor(expression, timeoutMs = 8000) {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    if (await evaluate(expression)) {
+      return;
+    }
+    await delay(200);
+  }
+  throw new Error(`Timed out waiting for: ${expression}`);
 }
 
 try {
@@ -120,36 +131,62 @@ try {
   });
 
   await send('Page.navigate', { url: `${adminUrl}/login` });
-  await delay(1200);
+  await waitFor(`Boolean(document.querySelector('input[type=email]'))`);
   await screenshot('admin-login');
 
   await evaluate(`
     (() => {
+      const setNativeValue = (element, value) => {
+        const prototype = Object.getPrototypeOf(element);
+        const descriptor = Object.getOwnPropertyDescriptor(prototype, 'value');
+        descriptor.set.call(element, value);
+        element.dispatchEvent(new Event('input', { bubbles: true }));
+        element.dispatchEvent(new Event('change', { bubbles: true }));
+      };
       const email = document.querySelector('input[type=email]');
       const pass = document.querySelector('input[type=password]');
-      email.value = ${JSON.stringify(email)};
-      email.dispatchEvent(new Event('input', { bubbles: true }));
-      pass.value = ${JSON.stringify(password)};
-      pass.dispatchEvent(new Event('input', { bubbles: true }));
+      setNativeValue(email, ${JSON.stringify(email)});
+      setNativeValue(pass, ${JSON.stringify(password)});
       document.querySelector('form').requestSubmit();
     })()
   `);
-  await delay(1500);
+  await waitFor(`location.pathname === '/'`);
+  await waitFor(
+    `document.body.innerText.includes('Operational dashboard') || document.body.innerText.includes('داشبورد')`,
+  );
   await screenshot('admin-dashboard');
 
   const pages = [
-    ['/users', 'admin-users'],
-    ['/organizations', 'admin-organizations'],
-    ['/tours', 'admin-tours'],
-    ['/subscriptions', 'admin-subscriptions'],
-    ['/complaints', 'admin-complaints'],
-    ['/audit', 'admin-audit'],
+    ['/resources/users', 'admin-users'],
+    ['/resources/organizations', 'admin-organizations'],
+    ['/resources/tours', 'admin-tours'],
+    ['/resources/subscriptions', 'admin-subscriptions'],
+    ['/resources/complaints', 'admin-complaints'],
+    ['/resources/audit-logs', 'admin-audit'],
   ];
   for (const [route, name] of pages) {
     await send('Page.navigate', { url: `${adminUrl}${route}` });
-    await delay(1200);
+    await waitFor(`Boolean(document.querySelector('.q-table, .q-banner'))`);
     await screenshot(name);
   }
+
+  await evaluate(`
+    (() => {
+      const buttons = [...document.querySelectorAll('button, .q-btn')];
+      const language = buttons.find((button) => /EN|FA|AR/.test(button.textContent ?? ''));
+      language?.click();
+    })()
+  `);
+  await delay(400);
+  await evaluate(`
+    (() => {
+      const items = [...document.querySelectorAll('.q-item')];
+      const persian = items.find((item) => (item.textContent ?? '').trim() === 'fa');
+      persian?.click();
+    })()
+  `);
+  await waitFor(`document.documentElement.dir === 'rtl'`);
+  await screenshot('admin-rtl');
 } finally {
   socket.close();
   chrome.kill('SIGTERM');

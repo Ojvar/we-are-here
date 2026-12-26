@@ -1,5 +1,8 @@
 import { mount, flushPromises } from '@vue/test-utils';
+import { Quasar } from 'quasar';
+import { createPinia } from 'pinia';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { i18n } from '../i18n';
 import { clearSession, setIdentity, setTokens } from '../auth/session';
 import DashboardView from './DashboardView.vue';
 
@@ -64,7 +67,9 @@ describe('DashboardView', () => {
       }),
     );
 
-    const wrapper = mount(DashboardView);
+    const wrapper = mount(DashboardView, {
+      global: { plugins: [createPinia(), i18n, [Quasar, {}]] },
+    });
     await flushPromises();
     expect(wrapper.text()).toContain('Operational dashboard');
     expect(wrapper.text()).toContain('4');

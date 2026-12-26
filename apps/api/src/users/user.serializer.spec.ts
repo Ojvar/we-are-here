@@ -7,6 +7,7 @@ describe('serializeUserMe', () => {
       email: 'traveler@example.com',
       phoneE164: null,
       status: 'ACTIVE',
+      mustChangePassword: false,
       emailVerifiedAt: new Date('2026-12-19T00:00:00.000Z'),
       phoneVerifiedAt: null,
       roles: [{ role: 'TOURIST' }],
@@ -27,8 +28,9 @@ describe('serializeUserMe', () => {
       },
     });
 
-    expect(JSON.stringify(serialized)).not.toMatch(/password/i);
     expect(serialized).not.toHaveProperty('passwordHash');
+    expect(serialized).not.toHaveProperty('password');
+    expect(serialized.mustChangePassword).toBe(false);
     expect(serialized.roles).toEqual(['TOURIST']);
   });
 });

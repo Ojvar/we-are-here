@@ -5,6 +5,7 @@ import { AppConfigService } from '../config/app-config.service.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { Prisma } from '../generated/prisma/client.js';
+import type { ChangePasswordDto } from './dto/change-password.dto.js';
 import type { LoginDto } from './dto/login.dto.js';
 import type { RegisterDto } from './dto/register.dto.js';
 import { PasswordService } from './password.service.js';
@@ -142,6 +143,60 @@ export class AuthService {
 
     return this.sessions.issueForUser(
       user.id,
+      user.roles.map((entry) => entry.role),
+      meta,
+    );
+  }
+
+  async changePassword(
+    userId: string,
+    dto: ChangePasswordDto,
+    meta: RequestMeta,
+  ): Promise<IssuedSession> {
+    await this.rateLimit.consume('change-password', meta.ip, userId);
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: { roles: true },
+    });
+    if (!user) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+    const matches = await this.passwords.verify(user.passwordHash, dto.currentPassword);
+    if (!matches) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+    if (dto.currentPassword === dto.newPassword) {
+      throw new ConflictException('Choose a password that is different from the current one');
+    }
+
+    const passwordHash = await this.passwords.hash(dto.newPassword);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: { passwordHash, mustChangePassword: false },
+      });
+      await tx.sessionFamily.updateMany({
+        where: { userId, status: 'ACTIVE' },
+        data: { status: 'REVOKED', revokedAt: new Date() },
+      });
+      await tx.userSession.updateMany({
+        where: { userId, status: { in: ['ACTIVE', 'ROTATED'] } },
+        data: { status: 'REVOKED', revokedAt: new Date() },
+      });
+      await this.audit.record(
+        {
+          actorUserId: userId,
+          action: 'USER_PASSWORD_CHANGED',
+          resourceType: 'user',
+          resourceId: userId,
+          ipHash: hashIp(this.config.jwtAccessSecret, meta.ip),
+        },
+        tx,
+      );
+    });
+
+    return this.sessions.issueForUser(
+      userId,
       user.roles.map((entry) => entry.role),
       meta,
     );

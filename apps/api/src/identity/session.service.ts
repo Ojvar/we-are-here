@@ -13,6 +13,7 @@ export interface IssuedSession {
   tokenType: 'Bearer';
   expiresIn: number;
   sessionFamilyId: string;
+  mustChangePassword: boolean;
 }
 
 @Injectable()
@@ -239,6 +240,10 @@ export class SessionService {
       sid: familyId,
       roles,
     });
+    const user = await client.user.findUnique({
+      where: { id: userId },
+      select: { mustChangePassword: true },
+    });
 
     return {
       accessToken,
@@ -246,6 +251,7 @@ export class SessionService {
       tokenType: 'Bearer',
       expiresIn: this.config.jwtAccessTtlSeconds,
       sessionFamilyId: familyId,
+      mustChangePassword: user?.mustChangePassword ?? false,
     };
   }
 

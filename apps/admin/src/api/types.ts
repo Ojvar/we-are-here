@@ -4,12 +4,14 @@ export interface AuthTokens {
   tokenType: 'Bearer';
   expiresIn: number;
   sessionFamilyId: string;
+  mustChangePassword?: boolean;
 }
 
 export interface UserMe {
   id: string;
   email: string | null;
   status: string;
+  mustChangePassword?: boolean;
   roles: string[];
   profile: {
     displayName: string;

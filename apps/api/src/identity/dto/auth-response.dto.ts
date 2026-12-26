@@ -15,6 +15,9 @@ export class AuthTokensDto {
 
   @ApiProperty()
   sessionFamilyId!: string;
+
+  @ApiProperty()
+  mustChangePassword!: boolean;
 }
 
 export class SessionSummaryDto {

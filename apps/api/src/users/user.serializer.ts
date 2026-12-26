@@ -5,6 +5,7 @@ export interface UserMeResponse {
   email: string | null;
   phoneE164: string | null;
   status: UserStatus;
+  mustChangePassword: boolean;
   emailVerifiedAt: string | null;
   phoneVerifiedAt: string | null;
   roles: GlobalRole[];
@@ -30,6 +31,7 @@ export function serializeUserMe(user: {
   email: string | null;
   phoneE164: string | null;
   status: UserStatus;
+  mustChangePassword: boolean;
   emailVerifiedAt: Date | null;
   phoneVerifiedAt: Date | null;
   roles: Array<{ role: GlobalRole }>;
@@ -58,6 +60,7 @@ export function serializeUserMe(user: {
     email: user.email,
     phoneE164: user.phoneE164,
     status: user.status,
+    mustChangePassword: user.mustChangePassword,
     emailVerifiedAt: user.emailVerifiedAt ? user.emailVerifiedAt.toISOString() : null,
     phoneVerifiedAt: user.phoneVerifiedAt ? user.phoneVerifiedAt.toISOString() : null,
     roles: user.roles.map((entry) => entry.role),

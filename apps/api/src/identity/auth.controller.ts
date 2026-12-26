@@ -25,6 +25,7 @@ import type { AuthenticatedUser } from './auth-user.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
 import { Public } from './decorators/public.decorator.js';
 import { AuthTokensDto, SessionSummaryDto } from './dto/auth-response.dto.js';
+import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RefreshDto } from './dto/refresh.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
@@ -73,6 +74,19 @@ export class AuthController {
     const meta = readRequestMeta(request);
     await this.rateLimit.consume('refresh', meta.ip, 'refresh');
     return this.sessions.rotate(dto.refreshToken, meta);
+  }
+
+  @Post('change-password')
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Change the signed-in user password and revoke existing sessions' })
+  @ApiOkResponse({ type: AuthTokensDto })
+  changePassword(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ChangePasswordDto,
+    @Req() request: Request,
+  ): Promise<AuthTokensDto> {
+    return this.authService.changePassword(user.id, dto, readRequestMeta(request));
   }
 
   @Post('logout')

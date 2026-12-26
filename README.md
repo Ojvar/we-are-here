@@ -124,6 +124,7 @@ pnpm prisma:generate
 pnpm db:migrate          # create/apply a development migration
 pnpm db:migrate:deploy   # apply existing migrations
 pnpm db:seed             # Idempotent baseline: providers, categories, plans, commission rule, local admin
+pnpm db:seed:demo        # Optional local demo users, organization, tour, booking, chat, and complaint
 pnpm prisma:validate
 ```
 
@@ -192,8 +193,9 @@ The first migration enables PostGIS (`CREATE EXTENSION IF NOT EXISTS postgis;`).
 ## Admin and operations notes
 
 - Platform operators use `/api/v1/admin/*`. Organization owners and admins use `/api/v1/admin/orgs/:organizationId/*` and `/api/v1/admin/organizations/:organizationId`.
-- Administrative mutations write `audit_logs`. Role changes keep last-admin and self-demotion guards.
-- The Vue admin console at `apps/admin` signs in with `/api/v1/auth/login` and refreshes JWTs automatically.
+- The resource console API lives under `/api/v1/admin/resources`. List queries accept `page`, `pageSize`, `sort`, `search`, and JSON `filters`. CSV export is `GET /api/v1/admin/resources/:resource/export`.
+- Administrative mutations write `audit_logs`. Role changes keep last-admin and self-demotion guards. Ledger journals, moderation actions, and audit logs stay read-only.
+- The Quasar admin console at `apps/admin` signs in with `/api/v1/auth/login`, refreshes JWTs automatically, and is translated in English, Persian, and Arabic.
 - Backup, restore, deployment, and risk notes live under [`docs/operations/`](./docs/operations/).
 
 ## Tests and checks
@@ -246,6 +248,7 @@ The API image runs as a non-root user, listens on port 3000, and handles `SIGTER
 - [`RELEASE_NOTES.md`](./RELEASE_NOTES.md)
 - [`KNOWN_ISSUES.md`](./KNOWN_ISSUES.md)
 - [`docs/adr/`](./docs/adr/)
+- [`docs/admin-panel.md`](./docs/admin-panel.md)
 - [`docs/operations/QA_AND_LOAD_TEST_REPORT.md`](./docs/operations/QA_AND_LOAD_TEST_REPORT.md)
 - [`docs/operations/DEPLOYMENT.md`](./docs/operations/DEPLOYMENT.md)
 - [`docs/operations/BACKUP_AND_RESTORE.md`](./docs/operations/BACKUP_AND_RESTORE.md)
