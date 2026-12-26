@@ -4,6 +4,7 @@ export interface RelationRef {
   label: string;
   subtitle?: string;
   verified?: boolean;
+  missing?: boolean;
 }
 
 export function formatDateTime(value: unknown, locale: string, jalali: boolean): string {
@@ -82,6 +83,7 @@ export function relationFromRecord(
     label: ref.label,
     ...(typeof ref.subtitle === 'string' ? { subtitle: ref.subtitle } : {}),
     ...(ref.verified === true ? { verified: true } : {}),
+    ...(ref.missing === true ? { missing: true } : {}),
   };
 }
 

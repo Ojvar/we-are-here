@@ -325,6 +325,95 @@ describe('Admin resource console API', () => {
     ).not.toBeNull();
   });
 
+  it('labels detail-only foreign keys and polymorphic targets', async () => {
+    const actors = await seedActors();
+    const organization = await prisma.organization.findUniqueOrThrow({
+      where: { id: actors.orgAId },
+    });
+    const owner = await prisma.user.findUniqueOrThrow({
+      where: { id: organization.createdByUserId },
+      include: { profile: true },
+    });
+    const orgDetail = await request(app.getHttpServer())
+      .get(`/api/v1/admin/resources/organizations/${actors.orgAId}`)
+      .set('Authorization', `Bearer ${actors.adminTokens.accessToken}`)
+      .expect(200);
+    expect(orgDetail.body.record.relations.createdByUserId.label).toBeTruthy();
+    expect(orgDetail.body.record.relations.createdByUserId.label).not.toBe(
+      String(orgDetail.body.record.createdByUserId).slice(0, 8),
+    );
+
+    const complaint = await prisma.complaint.create({
+      data: {
+        complainantUserId: owner.id,
+        targetType: 'TOUR',
+        targetId: actors.tourAId,
+        tourId: actors.tourAId,
+        organizationId: actors.orgAId,
+        category: 'SAFETY',
+        description: 'Label resolution complaint',
+        evidenceMediaIds: [],
+        status: 'OPEN',
+      },
+    });
+    const complaintDetail = await request(app.getHttpServer())
+      .get(`/api/v1/admin/resources/complaints/${complaint.id}`)
+      .set('Authorization', `Bearer ${actors.adminTokens.accessToken}`)
+      .expect(200);
+    expect(complaintDetail.body.record.relations.complainantUserId.label).toBeTruthy();
+    expect(complaintDetail.body.record.relations.tourId.resource).toBe('tours');
+    expect(complaintDetail.body.record.relations.organizationId.resource).toBe('organizations');
+    expect(complaintDetail.body.record.relations.targetId.resource).toBe('tours');
+    expect(complaintDetail.body.record.relations.targetId.label).toContain('Ridge');
+
+    const note = await prisma.supportNote.create({
+      data: {
+        authorUserId: owner.id,
+        organizationId: actors.orgAId,
+        targetType: 'TOUR',
+        targetId: actors.tourAId,
+        body: 'Check the meeting point.',
+      },
+    });
+    const noteDetail = await request(app.getHttpServer())
+      .get(`/api/v1/admin/resources/support-notes/${note.id}`)
+      .set('Authorization', `Bearer ${actors.adminTokens.accessToken}`)
+      .expect(200);
+    expect(noteDetail.body.record.relations.targetId.resource).toBe('tours');
+    expect(noteDetail.body.record.relations.targetId.label).toContain('Ridge');
+
+    const moderation = await prisma.moderationAction.create({
+      data: {
+        moderatorUserId: owner.id,
+        targetType: 'TOUR',
+        targetId: actors.tourAId,
+        action: 'HIDE',
+        reason: 'Label check',
+      },
+    });
+    const moderationDetail = await request(app.getHttpServer())
+      .get(`/api/v1/admin/resources/moderation-actions/${moderation.id}`)
+      .set('Authorization', `Bearer ${actors.adminTokens.accessToken}`)
+      .expect(200);
+    expect(moderationDetail.body.record.relations.targetId.label).toContain('Ridge');
+
+    const audit = await prisma.auditLog.create({
+      data: {
+        actorUserId: owner.id,
+        action: 'ORGANIZATION_UPDATED',
+        resourceType: 'organization',
+        resourceId: actors.orgAId,
+      },
+    });
+    const auditDetail = await request(app.getHttpServer())
+      .get(`/api/v1/admin/resources/audit-logs/${audit.id}`)
+      .set('Authorization', `Bearer ${actors.adminTokens.accessToken}`)
+      .expect(200);
+    expect(auditDetail.body.record.relations.resourceId.resource).toBe('organizations');
+    expect(auditDetail.body.record.relations.resourceId.label).toBeTruthy();
+    expect(owner.profile?.displayName).toBeTruthy();
+  });
+
   it('refuses ledger mutations so double-entry history stays immutable', async () => {
     const actors = await seedActors();
     await request(app.getHttpServer())

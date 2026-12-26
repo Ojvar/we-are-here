@@ -56,6 +56,26 @@ function fieldLabel(field: string): string {
   return te(`fields.${field}`) ? t(`fields.${field}`) : field;
 }
 
+function isFreeformJson(field: string, value: unknown): boolean {
+  if (field === 'roles' || field === 'features') {
+    return false;
+  }
+  return looksLikeJson(value) || fieldKind(resourceKey.value, field) === 'json';
+}
+
+function featureValue(feature: Record<string, unknown>): string {
+  if (feature.valueType === 'BOOLEAN') {
+    return feature.booleanValue ? t('yes') : t('no');
+  }
+  if (feature.integerValue !== null && feature.integerValue !== undefined) {
+    return String(feature.integerValue);
+  }
+  if (typeof feature.stringValue === 'string') {
+    return feature.stringValue;
+  }
+  return '—';
+}
+
 function fieldKind(resourceName: string, field: string): string | undefined {
   return catalog.byKey(resourceName)?.fields.find((entry) => entry.key === field)?.kind;
 }
@@ -172,11 +192,46 @@ onMounted(() => {
               <tr v-for="field in detailFields" :key="field">
                 <td class="text-weight-medium">{{ fieldLabel(field) }}</td>
                 <td>
+                  <div
+                    v-if="field === 'roles' && Array.isArray(detail.record[field])"
+                    class="row q-gutter-xs"
+                  >
+                    <q-chip
+                      v-for="role in detail.record[field]"
+                      :key="String(role)"
+                      dense
+                      color="primary"
+                      text-color="white"
+                    >
+                      {{ te(`enums.${String(role)}`) ? t(`enums.${String(role)}`) : String(role) }}
+                    </q-chip>
+                  </div>
+                  <q-markup-table
+                    v-else-if="field === 'features' && Array.isArray(detail.record[field])"
+                    flat
+                    bordered
+                    dense
+                  >
+                    <thead>
+                      <tr>
+                        <th>{{ t('fields.featureKey') }}</th>
+                        <th>{{ t('fields.valueType') }}</th>
+                        <th>{{ t('fields.value') }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr
+                        v-for="feature in detail.record[field] as Array<Record<string, unknown>>"
+                        :key="String(feature.id ?? feature.featureKey)"
+                      >
+                        <td>{{ feature.featureKey }}</td>
+                        <td>{{ feature.valueType }}</td>
+                        <td>{{ featureValue(feature) }}</td>
+                      </tr>
+                    </tbody>
+                  </q-markup-table>
                   <JsonViewer
-                    v-if="
-                      looksLikeJson(detail.record[field]) ||
-                      fieldKind(resourceKey, field) === 'json'
-                    "
+                    v-else-if="isFreeformJson(field, detail.record[field])"
                     :value="detail.record[field]"
                   />
                   <AdminCell

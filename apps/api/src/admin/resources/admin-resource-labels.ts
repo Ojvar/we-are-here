@@ -105,6 +105,8 @@ export function buildResourceLabel(
       return labeled(text(row.body) ?? text(row.presetCode) ?? `Message ${shortId(row.id)}`);
     case 'call-sessions':
       return labeled(`${text(row.kind) ?? 'Call'} ${shortId(row.id)}`, text(row.status));
+    case 'moderation-actions':
+      return labeled(text(row.action) ?? shortId(row.id), text(row.targetType));
     case 'audit-logs':
       return labeled(text(row.action) ?? shortId(row.id), text(row.resourceType));
     case 'support-notes':

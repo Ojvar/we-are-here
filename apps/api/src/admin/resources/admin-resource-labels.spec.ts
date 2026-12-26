@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { buildResourceLabel, userLabel } from './admin-resource-labels.js';
-import { defaultColumns, fieldKind } from './admin-resource-meta.js';
+import {
+  defaultColumns,
+  fieldKind,
+  relationBindingsForRows,
+  resourceForPolymorphicType,
+} from './admin-resource-meta.js';
 import { requireAdminResource } from './admin-resource.catalog.js';
 
 describe('admin resource labels', () => {
@@ -35,5 +40,23 @@ describe('admin resource labels', () => {
       expect.arrayContaining(['userId', 'organizationId', 'role', 'status']),
     );
     expect(defaultColumns(members)).not.toContain('id');
+  });
+
+  it('binds detail-only foreign keys and maps polymorphic target types', () => {
+    const organizations = requireAdminResource('organizations');
+    const bindings = relationBindingsForRows(organizations, [
+      {
+        id: 'org-1',
+        createdByUserId: 'user-1',
+        verifiedByUserId: 'user-2',
+      },
+    ]);
+    expect(bindings.map((entry) => entry.field)).toEqual(
+      expect.arrayContaining(['createdByUserId', 'verifiedByUserId']),
+    );
+    expect(resourceForPolymorphicType('TOUR')).toBe('tours');
+    expect(resourceForPolymorphicType('user')).toBe('users');
+    expect(resourceForPolymorphicType('session_family')).toBe('session-families');
+    expect(resourceForPolymorphicType('unknown-type')).toBeUndefined();
   });
 });

@@ -47,6 +47,20 @@ const RELATION_BY_FIELD: Record<string, Omit<AdminRelationBinding, 'field'>> = {
   invitedByUserId: { relation: 'invitedBy', resource: 'users', nested: USER_INCLUDE },
   senderId: { relation: 'sender', resource: 'users', nested: USER_INCLUDE },
   complainantUserId: { relation: 'complainant', resource: 'users', nested: USER_INCLUDE },
+  reviewedByUserId: { relation: 'reviewedBy', resource: 'users', nested: USER_INCLUDE },
+  acknowledgedByUserId: { relation: 'acknowledgedBy', resource: 'users', nested: USER_INCLUDE },
+  moderatedByUserId: { relation: 'moderatedBy', resource: 'users', nested: USER_INCLUDE },
+  floorHolderUserId: { relation: 'floorHolder', resource: 'users', nested: USER_INCLUDE },
+  commentId: { relation: 'comment', resource: 'memory-comments' },
+  reviewId: { relation: 'review', resource: 'tour-reviews' },
+  refundId: { relation: 'refund', resource: 'refunds' },
+  payoutRequestId: { relation: 'payoutRequest', resource: 'payout-requests' },
+  commissionTransactionId: {
+    relation: 'commissionTransaction',
+    resource: 'commission-transactions',
+  },
+  reversesJournalId: { relation: 'reversesJournal', resource: 'ledger-journals' },
+  replacedById: { relation: 'replacedBy', resource: 'user-sessions' },
   organizationId: { relation: 'organization', resource: 'organizations' },
   tourId: { relation: 'tour', resource: 'tours' },
   tourGroupId: { relation: 'tourGroup', resource: 'tour-groups' },
@@ -206,17 +220,18 @@ const LONGTEXT_FIELDS = new Set([
   'userAgent',
 ]);
 
-export function relationBindings(resource: AdminResourceDefinition): AdminRelationBinding[] {
-  if (RELATION_OVERRIDES[resource.key]) {
-    return RELATION_OVERRIDES[resource.key] ?? [];
-  }
+export function relationBindings(
+  resource: AdminResourceDefinition,
+  extraFields: Iterable<string> = [],
+): AdminRelationBinding[] {
   const fields = new Set([
     ...resource.listFields,
     ...(resource.createFields ?? []),
     ...(resource.updateFields ?? []),
     resource.idField,
+    ...extraFields,
   ]);
-  const bindings: AdminRelationBinding[] = [];
+  const bindings: AdminRelationBinding[] = [...(RELATION_OVERRIDES[resource.key] ?? [])];
   for (const field of fields) {
     const mapped = RELATION_BY_FIELD[field];
     if (!mapped) {
@@ -233,6 +248,90 @@ export function relationBindings(resource: AdminResourceDefinition): AdminRelati
   return uniqueBindings(bindings);
 }
 
+export function relationBindingsForRows(
+  resource: AdminResourceDefinition,
+  rows: Array<Record<string, unknown>>,
+): AdminRelationBinding[] {
+  const fields = new Set<string>();
+  for (const row of rows) {
+    for (const field of Object.keys(row)) {
+      fields.add(field);
+    }
+  }
+  return relationBindings(resource, fields);
+}
+
+const POLYMORPHIC_TYPE_TO_RESOURCE: Record<string, string> = {
+  USER: 'users',
+  ORGANIZATION: 'organizations',
+  BOOKING: 'bookings',
+  COMPLAINT: 'complaints',
+  TOUR: 'tours',
+  TOUR_GROUP: 'tour-groups',
+  LEADER: 'users',
+  MEMORY: 'memories',
+  COMMENT: 'memory-comments',
+  REVIEW: 'tour-reviews',
+  MEDIA: 'media-assets',
+  user: 'users',
+  users: 'users',
+  organization: 'organizations',
+  organizations: 'organizations',
+  booking: 'bookings',
+  bookings: 'bookings',
+  complaint: 'complaints',
+  complaints: 'complaints',
+  tour: 'tours',
+  tours: 'tours',
+  tour_group: 'tour-groups',
+  'tour-groups': 'tour-groups',
+  memory: 'memories',
+  memories: 'memories',
+  memory_comment: 'memory-comments',
+  comment: 'memory-comments',
+  tour_review: 'tour-reviews',
+  review: 'tour-reviews',
+  media_asset: 'media-assets',
+  media: 'media-assets',
+  support_note: 'support-notes',
+  'support-notes': 'support-notes',
+  moderation_action: 'moderation-actions',
+  organization_member: 'organization-members',
+  session_family: 'session-families',
+  user_session: 'user-sessions',
+  chat_message: 'chat-messages',
+  location_history: 'location-history',
+  location_alert: 'location-alerts',
+  call_session: 'call-sessions',
+  payment: 'payments',
+  payments: 'payments',
+  plan: 'plans',
+  subscription: 'subscriptions',
+};
+
+export function resourceForPolymorphicType(type: unknown): string | undefined {
+  if (typeof type !== 'string' || type.length === 0) {
+    return undefined;
+  }
+  return POLYMORPHIC_TYPE_TO_RESOURCE[type] ?? POLYMORPHIC_TYPE_TO_RESOURCE[type.toUpperCase()];
+}
+
+export function polymorphicBindings(
+  resource: AdminResourceDefinition,
+): Array<{ field: string; typeField: string }> {
+  if (resource.key === 'audit-logs') {
+    return [{ field: 'resourceId', typeField: 'resourceType' }];
+  }
+  if (
+    resource.key === 'complaints' ||
+    resource.key === 'support-notes' ||
+    resource.key === 'moderation-actions'
+  ) {
+    return [{ field: 'targetId', typeField: 'targetType' }];
+  }
+  return [];
+}
+
 export function fieldKind(field: string): AdminFieldKind {
   if (field === 'id') {
     return 'id';
@@ -240,8 +339,8 @@ export function fieldKind(field: string): AdminFieldKind {
   if (RELATION_BY_FIELD[field] || field.endsWith('UserId')) {
     return 'relation';
   }
-  if (field.endsWith('Id')) {
-    return 'id';
+  if (field === 'targetId' || field === 'resourceId' || field.endsWith('Id')) {
+    return field === 'targetId' || field === 'resourceId' ? 'relation' : 'id';
   }
   if (field.endsWith('MinorUnits')) {
     return 'money';

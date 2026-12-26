@@ -5,9 +5,19 @@ import type { AuthenticatedUser } from '../../identity/auth-user.js';
 import { AdminAccessService } from '../admin-access.service.js';
 import type { AdminResourceListQueryDto } from '../dto/admin-resource-list-query.dto.js';
 import { csvEscape, serializeAdminRecord, type AdminJson } from './admin-json.js';
-import { ADMIN_RESOURCES, requireAdminResource } from './admin-resource.catalog.js';
+import {
+  ADMIN_RESOURCE_MAP,
+  ADMIN_RESOURCES,
+  requireAdminResource,
+} from './admin-resource.catalog.js';
 import { buildResourceLabel } from './admin-resource-labels.js';
-import { allFieldMeta, defaultColumns, relationBindings } from './admin-resource-meta.js';
+import {
+  allFieldMeta,
+  defaultColumns,
+  polymorphicBindings,
+  relationBindingsForRows,
+  resourceForPolymorphicType,
+} from './admin-resource-meta.js';
 import { buildResourceOrder, buildResourceWhere } from './admin-resource-query.js';
 import type { AdminResourceCatalogItem, AdminResourceDefinition } from './admin-resource.types.js';
 import { prismaDelegate } from './prisma-delegate.js';
@@ -287,7 +297,7 @@ export class AdminResourceService {
     >
   > {
     const idsByResource = new Map<string, Set<string>>();
-    for (const binding of relationBindings(resource)) {
+    for (const binding of relationBindingsForRows(resource, rows)) {
       for (const row of rows) {
         const value = row[binding.field];
         if (typeof value !== 'string' || value.length === 0) {
@@ -298,11 +308,26 @@ export class AdminResourceService {
         idsByResource.set(binding.resource, current);
       }
     }
+    for (const binding of polymorphicBindings(resource)) {
+      for (const row of rows) {
+        const resourceKey = resourceForPolymorphicType(row[binding.typeField]);
+        const value = row[binding.field];
+        if (!resourceKey || typeof value !== 'string' || value.length === 0) {
+          continue;
+        }
+        const current = idsByResource.get(resourceKey) ?? new Set<string>();
+        current.add(value);
+        idsByResource.set(resourceKey, current);
+      }
+    }
     const labels = new Map<
       string,
       { resource: string; id: string; label: string; subtitle?: string; verified?: boolean }
     >();
     for (const [resourceKey, ids] of idsByResource) {
+      if (!ADMIN_RESOURCE_MAP.has(resourceKey)) {
+        continue;
+      }
       const related = requireAdminResource(resourceKey);
       const delegate = prismaDelegate(this.prisma, related.model);
       const relatedRows = await delegate.findMany({
@@ -348,7 +373,7 @@ export class AdminResourceService {
     }
     const built = buildResourceLabel(resource.key, row);
     const relations: { [key: string]: AdminJson } = {};
-    for (const binding of relationBindings(resource)) {
+    for (const binding of relationBindingsForRows(resource, [row])) {
       const id = serialized[binding.field];
       if (typeof id !== 'string') {
         continue;
@@ -358,6 +383,21 @@ export class AdminResourceService {
         resource: binding.resource,
         id,
         label: id.slice(0, 8),
+        missing: true,
+      };
+    }
+    for (const binding of polymorphicBindings(resource)) {
+      const id = serialized[binding.field];
+      const resourceKey = resourceForPolymorphicType(serialized[binding.typeField]);
+      if (typeof id !== 'string' || !resourceKey) {
+        continue;
+      }
+      const linked = labels?.get(`${resourceKey}:${id}`);
+      relations[binding.field] = linked ?? {
+        resource: resourceKey,
+        id,
+        label: id.slice(0, 8),
+        missing: true,
       };
     }
     serialized.relations = relations;

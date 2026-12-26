@@ -117,6 +117,9 @@ const mapHref = computed(() => {
 
 <template>
   <span v-if="value === null || value === undefined" class="text-grey-6">—</span>
+  <span v-else-if="relation?.missing" class="text-grey-7">
+    {{ t('missingTarget') }} · {{ shortenId(relation.id) }}
+  </span>
   <q-btn
     v-else-if="kind === 'relation' && relation"
     flat
