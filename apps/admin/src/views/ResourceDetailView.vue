@@ -4,9 +4,10 @@ import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { useRoute, useRouter } from 'vue-router';
 import { apiRequest } from '../api/client';
+import AdminCell from '../components/AdminCell.vue';
+import JsonViewer from '../components/JsonViewer.vue';
 import { useCatalogStore } from '../stores/catalog';
-import { useUiStore } from '../stores/ui';
-import { displayValue } from '../utils/format';
+import { looksLikeJson } from '../utils/format';
 
 interface DetailResponse {
   record: Record<string, unknown>;
@@ -17,7 +18,6 @@ interface DetailResponse {
 const route = useRoute();
 const router = useRouter();
 const catalog = useCatalogStore();
-const ui = useUiStore();
 const { t, te } = useI18n();
 const $q = useQuasar();
 
@@ -30,9 +30,43 @@ const loading = ref(true);
 const tab = ref('details');
 
 const title = computed(() => {
+  const label = detail.value?.record.displayLabel;
+  if (typeof label === 'string' && label.length > 0) {
+    return label;
+  }
   const key = `resources.${resourceKey.value}`;
   return te(key) ? t(key) : (resource.value?.label ?? resourceKey.value);
 });
+
+const detailFields = computed(() => {
+  const record = detail.value?.record ?? {};
+  return Object.keys(record).filter(
+    (key) => key !== 'relations' && key !== 'displayLabel' && key !== 'displaySubtitle',
+  );
+});
+
+function fieldLabel(field: string): string {
+  return te(`fields.${field}`) ? t(`fields.${field}`) : field;
+}
+
+function fieldKind(resourceName: string, field: string): string | undefined {
+  return catalog.byKey(resourceName)?.fields.find((entry) => entry.key === field)?.kind;
+}
+
+function relatedColumns(relatedKey: string): string[] {
+  const related = resource.value?.related.find((entry) => entry.key === relatedKey);
+  const relatedResource = related ? catalog.byKey(related.resource) : undefined;
+  const defaults = relatedResource?.defaultColumns ?? relatedResource?.listFields ?? [];
+  return defaults.filter((field) => field !== related?.foreignKey);
+}
+
+function relatedLabel(key: string): string {
+  const related = resource.value?.related.find((entry) => entry.key === key);
+  if (related && te(`resources.${related.resource}`)) {
+    return t(`resources.${related.resource}`);
+  }
+  return key;
+}
 
 async function load(): Promise<void> {
   loading.value = true;
@@ -110,7 +144,7 @@ onMounted(() => {
           v-for="related in resource?.related ?? []"
           :key="related.key"
           :name="related.key"
-          :label="related.key"
+          :label="relatedLabel(related.key)"
         />
       </q-tabs>
       <q-separator />
@@ -118,9 +152,23 @@ onMounted(() => {
         <q-tab-panel name="details">
           <q-markup-table flat bordered>
             <tbody>
-              <tr v-for="(value, key) in detail.record" :key="String(key)">
-                <td class="text-weight-medium">{{ key }}</td>
-                <td>{{ displayValue(value, ui.locale, ui.jalali) }}</td>
+              <tr v-for="field in detailFields" :key="field">
+                <td class="text-weight-medium">{{ fieldLabel(field) }}</td>
+                <td>
+                  <JsonViewer
+                    v-if="
+                      looksLikeJson(detail.record[field]) ||
+                      fieldKind(resourceKey, field) === 'json'
+                    "
+                    :value="detail.record[field]"
+                  />
+                  <AdminCell
+                    v-else
+                    :record="detail.record"
+                    :field="field"
+                    :kind="fieldKind(resourceKey, field)"
+                  />
+                </td>
               </tr>
             </tbody>
           </q-markup-table>
@@ -134,18 +182,32 @@ onMounted(() => {
           <q-markup-table v-else flat bordered>
             <thead>
               <tr>
-                <th
-                  v-for="field in Object.keys(detail.related[related.key]?.[0] ?? {})"
-                  :key="field"
-                >
-                  {{ field }}
+                <th v-for="field in relatedColumns(related.key)" :key="field">
+                  {{ fieldLabel(field) }}
                 </th>
+                <th>{{ t('actions') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="(row, index) in detail.related[related.key]" :key="index">
-                <td v-for="field in Object.keys(row)" :key="field">
-                  {{ displayValue(row[field], ui.locale, ui.jalali) }}
+                <td v-for="field in relatedColumns(related.key)" :key="field">
+                  <AdminCell
+                    :record="row"
+                    :field="field"
+                    :kind="fieldKind(related.resource, field)"
+                  />
+                </td>
+                <td>
+                  <q-btn
+                    flat
+                    dense
+                    :label="t('view')"
+                    @click="
+                      router.push(
+                        `/resources/${related.resource}/${String(row.id ?? row.userId ?? '')}`,
+                      )
+                    "
+                  />
                 </td>
               </tr>
             </tbody>

@@ -60,6 +60,8 @@ describe('Admin shell', () => {
         canDelete: true,
         canExport: true,
         listFields: ['email'],
+        defaultColumns: ['email'],
+        fields: [{ key: 'email', kind: 'text', defaultVisible: true }],
         sortable: ['createdAt'],
         filters: [],
         createFields: [],

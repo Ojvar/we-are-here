@@ -255,8 +255,79 @@ async function main(): Promise<void> {
     }
   }
 
+  const plan = await prisma.plan.findFirst({
+    where: { status: 'ACTIVE' },
+    orderBy: { sortOrder: 'asc' },
+  });
+  if (plan) {
+    const existingSubscription = await prisma.subscription.findFirst({
+      where: { organizationId: organization.id, planId: plan.id },
+    });
+    if (!existingSubscription) {
+      await prisma.subscription.create({
+        data: {
+          planId: plan.id,
+          subscriberType: 'ORGANIZATION',
+          organizationId: organization.id,
+          status: 'ACTIVE',
+          currentPeriodStart: new Date(),
+          currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+          activatedAt: new Date(),
+        },
+      });
+    }
+  }
+
+  const cash = await prisma.ledgerAccount.upsert({
+    where: { code: 'demo-cash-irr' },
+    create: { code: 'demo-cash-irr', name: 'Demo cash', type: 'ASSET', currency: 'IRR' },
+    update: { name: 'Demo cash' },
+  });
+  const revenue = await prisma.ledgerAccount.upsert({
+    where: { code: 'demo-tour-revenue-irr' },
+    create: {
+      code: 'demo-tour-revenue-irr',
+      name: 'Demo tour revenue',
+      type: 'REVENUE',
+      currency: 'IRR',
+      ownerUserId: leader.id,
+    },
+    update: { name: 'Demo tour revenue', ownerUserId: leader.id },
+  });
+  const existingJournal = await prisma.ledgerJournal.findUnique({
+    where: { idempotencyKey: 'demo-booking-journal' },
+  });
+  if (!existingJournal) {
+    await prisma.ledgerJournal.create({
+      data: {
+        status: 'FINALIZED',
+        currency: 'IRR',
+        description: 'Demo booking settlement',
+        idempotencyKey: 'demo-booking-journal',
+        entries: {
+          create: [
+            {
+              accountId: cash.id,
+              direction: 'DEBIT',
+              amountMinorUnits: 2500000n,
+              currency: 'IRR',
+            },
+            {
+              accountId: revenue.id,
+              direction: 'CREDIT',
+              amountMinorUnits: 2500000n,
+              currency: 'IRR',
+            },
+          ],
+        },
+      },
+    });
+  }
+
   await prisma.$disconnect();
-  process.stdout.write('Demo seed complete: organization, tour, booking, chat, and complaint.\n');
+  process.stdout.write(
+    'Demo seed complete: organization, tour, booking, chat, complaint, subscription, and ledger.\n',
+  );
 }
 
 main().catch((error: unknown) => {

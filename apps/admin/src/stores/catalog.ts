@@ -14,6 +14,14 @@ export interface ResourceAction {
   requiresReason?: boolean;
 }
 
+export interface ResourceFieldMeta {
+  key: string;
+  kind: string;
+  relationResource?: string;
+  currencyField?: string;
+  defaultVisible: boolean;
+}
+
 export interface ResourceCatalogItem {
   key: string;
   group: string;
@@ -24,6 +32,8 @@ export interface ResourceCatalogItem {
   canDelete: boolean;
   canExport: boolean;
   listFields: string[];
+  defaultColumns: string[];
+  fields: ResourceFieldMeta[];
   sortable: string[];
   filters: ResourceFilter[];
   createFields: string[];

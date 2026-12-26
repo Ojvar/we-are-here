@@ -60,7 +60,7 @@ export const ADMIN_RESOURCES: AdminResourceDefinition[] = [
       'enum',
       ['PENDING_VERIFICATION', 'ACTIVE', 'SUSPENDED', 'DEACTIVATED'],
     ]),
-    listFields: ['id', 'email', 'phoneE164', 'status', 'lastLoginAt', 'createdAt'],
+    listFields: ['id', 'displayName', 'email', 'phoneE164', 'status', 'lastLoginAt', 'createdAt'],
     include: { profile: true, roles: true },
     orgWhere: (organizationIds) => ({
       organizationMemberships: { some: { organizationId: { in: organizationIds } } },

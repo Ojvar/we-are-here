@@ -6,6 +6,8 @@ import { AdminAccessService } from '../admin-access.service.js';
 import type { AdminResourceListQueryDto } from '../dto/admin-resource-list-query.dto.js';
 import { csvEscape, serializeAdminRecord, type AdminJson } from './admin-json.js';
 import { ADMIN_RESOURCES, requireAdminResource } from './admin-resource.catalog.js';
+import { buildResourceLabel } from './admin-resource-labels.js';
+import { allFieldMeta, defaultColumns, relationBindings } from './admin-resource-meta.js';
 import { buildResourceOrder, buildResourceWhere } from './admin-resource-query.js';
 import type { AdminResourceCatalogItem, AdminResourceDefinition } from './admin-resource.types.js';
 import { prismaDelegate } from './prisma-delegate.js';
@@ -42,6 +44,8 @@ export class AdminResourceService {
           (resource.crud === 'full' || resource.actions.some((action) => action.key === 'delete')),
         canExport: true,
         listFields: resource.listFields,
+        defaultColumns: defaultColumns(resource),
+        fields: allFieldMeta(resource),
         sortable: resource.sortable,
         filters: resource.filters,
         createFields: resource.createFields ?? [],
@@ -70,12 +74,7 @@ export class AdminResourceService {
         ...(resource.include ? { include: resource.include } : {}),
       }),
     ]);
-    return paginated(
-      rows.map((row) => this.present(resource, row, false)),
-      total,
-      page,
-      pageSize,
-    );
+    return paginated(await this.presentMany(resource, rows, false), total, page, pageSize);
   }
 
   async getById(
@@ -101,13 +100,12 @@ export class AdminResourceService {
         orderBy: { [relatedResource.defaultSort.field]: relatedResource.defaultSort.direction },
         ...(relatedResource.include ? { include: relatedResource.include } : {}),
       });
-      related[collection.key] = relatedRows.map((entry) =>
-        this.present(relatedResource, entry, false),
-      );
+      related[collection.key] = await this.presentMany(relatedResource, relatedRows, false);
     }
+    const [record] = await this.presentMany(resource, [row], false);
     return {
       resource: resource.key,
-      record: this.present(resource, row, false),
+      record: record ?? this.present(resource, row, false),
       related,
       actions: resource.actions,
     };
@@ -129,13 +127,31 @@ export class AdminResourceService {
       take: EXPORT_LIMIT,
       ...(resource.include ? { include: resource.include } : {}),
     });
-    const records = rows.map((row) => this.present(resource, row, true));
+    const records = await this.presentMany(resource, rows, true);
     const headers = resource.listFields.filter(
       (field) => resource.exportCoordinates !== false || !COORDINATE_FIELDS.has(field),
     );
     const lines = [headers.join(',')];
     for (const record of records) {
-      lines.push(headers.map((header) => csvEscape(record[header] ?? null)).join(','));
+      lines.push(
+        headers
+          .map((header) => {
+            const relation = record.relations;
+            if (relation && typeof relation === 'object' && !Array.isArray(relation)) {
+              const linked = relation[header];
+              if (
+                linked &&
+                typeof linked === 'object' &&
+                !Array.isArray(linked) &&
+                'label' in linked
+              ) {
+                return csvEscape(linked.label ?? null);
+              }
+            }
+            return csvEscape(record[header] ?? null);
+          })
+          .join(','),
+      );
     }
     return `${lines.join('\n')}\n`;
   }
@@ -233,10 +249,70 @@ export class AdminResourceService {
     }
   }
 
+  private async presentMany(
+    resource: AdminResourceDefinition,
+    rows: Array<Record<string, unknown>>,
+    exporting: boolean,
+  ): Promise<Array<{ [key: string]: AdminJson }>> {
+    const labels = await this.loadRelationLabels(resource, rows);
+    return rows.map((row) => this.present(resource, row, exporting, labels));
+  }
+
+  private async loadRelationLabels(
+    resource: AdminResourceDefinition,
+    rows: Array<Record<string, unknown>>,
+  ): Promise<
+    Map<
+      string,
+      { resource: string; id: string; label: string; subtitle?: string; verified?: boolean }
+    >
+  > {
+    const idsByResource = new Map<string, Set<string>>();
+    for (const binding of relationBindings(resource)) {
+      for (const row of rows) {
+        const value = row[binding.field];
+        if (typeof value !== 'string' || value.length === 0) {
+          continue;
+        }
+        const current = idsByResource.get(binding.resource) ?? new Set<string>();
+        current.add(value);
+        idsByResource.set(binding.resource, current);
+      }
+    }
+    const labels = new Map<
+      string,
+      { resource: string; id: string; label: string; subtitle?: string; verified?: boolean }
+    >();
+    for (const [resourceKey, ids] of idsByResource) {
+      const related = requireAdminResource(resourceKey);
+      const delegate = prismaDelegate(this.prisma, related.model);
+      const relatedRows = await delegate.findMany({
+        where: { [related.idField]: { in: [...ids] } },
+        ...(related.key === 'users' ? { include: { profile: true } } : {}),
+      });
+      for (const relatedRow of relatedRows) {
+        const id = String(relatedRow[related.idField] ?? '');
+        const built = buildResourceLabel(related.key, relatedRow);
+        labels.set(`${resourceKey}:${id}`, {
+          resource: resourceKey,
+          id,
+          label: built.label,
+          ...(built.subtitle ? { subtitle: built.subtitle } : {}),
+          ...(built.verified ? { verified: true } : {}),
+        });
+      }
+    }
+    return labels;
+  }
+
   private present(
     resource: AdminResourceDefinition,
     row: Record<string, unknown>,
     exporting: boolean,
+    labels?: Map<
+      string,
+      { resource: string; id: string; label: string; subtitle?: string; verified?: boolean }
+    >,
   ): { [key: string]: AdminJson } {
     const serialized = serializeAdminRecord(row);
     if (resource.key === 'users' && row.profile && typeof row.profile === 'object') {
@@ -250,6 +326,61 @@ export class AdminResourceService {
         }
         return String(entry);
       });
+    }
+    const built = buildResourceLabel(resource.key, row);
+    const relations: { [key: string]: AdminJson } = {};
+    for (const binding of relationBindings(resource)) {
+      const id = serialized[binding.field];
+      if (typeof id !== 'string') {
+        continue;
+      }
+      const linked = labels?.get(`${binding.resource}:${id}`);
+      relations[binding.field] = linked ?? {
+        resource: binding.resource,
+        id,
+        label: id.slice(0, 8),
+      };
+    }
+    serialized.relations = relations;
+    const relatedUser = ['userId', 'ownerUserId', 'bookerUserId', 'leaderUserId', 'actorUserId']
+      .map((field) => relations[field])
+      .find(
+        (entry) => entry && typeof entry === 'object' && !Array.isArray(entry) && 'label' in entry,
+      );
+    const genericLabel =
+      built.label === resource.key ||
+      built.label.startsWith(`${resource.key} `) ||
+      /^[0-9a-f]{8}$/i.test(built.label);
+    serialized.displayLabel =
+      genericLabel && relatedUser && typeof relatedUser === 'object' && 'label' in relatedUser
+        ? String(relatedUser.label)
+        : built.label;
+    if (built.subtitle) {
+      serialized.displaySubtitle = built.subtitle;
+    } else if (
+      genericLabel &&
+      relatedUser &&
+      typeof relatedUser === 'object' &&
+      'subtitle' in relatedUser &&
+      typeof relatedUser.subtitle === 'string'
+    ) {
+      serialized.displaySubtitle = relatedUser.subtitle;
+    }
+    const jsonFields = new Set(
+      allFieldMeta(resource)
+        .filter((field) => field.kind === 'json')
+        .map((field) => field.key),
+    );
+    for (const [key, value] of Object.entries(serialized)) {
+      if (
+        value &&
+        typeof value === 'object' &&
+        !Array.isArray(value) &&
+        key !== 'relations' &&
+        !jsonFields.has(key)
+      ) {
+        delete serialized[key];
+      }
     }
     if (exporting && resource.exportCoordinates === false) {
       for (const field of COORDINATE_FIELDS) {

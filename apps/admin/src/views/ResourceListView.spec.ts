@@ -47,6 +47,11 @@ describe('ResourceListView', () => {
         canDelete: true,
         canExport: true,
         listFields: ['email', 'status'],
+        defaultColumns: ['email', 'status'],
+        fields: [
+          { key: 'email', kind: 'text', defaultVisible: true },
+          { key: 'status', kind: 'enum', defaultVisible: true },
+        ],
         sortable: ['createdAt'],
         filters: [{ field: 'status', type: 'enum', enumValues: ['ACTIVE'] }],
         createFields: ['email'],

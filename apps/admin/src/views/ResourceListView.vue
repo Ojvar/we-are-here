@@ -5,14 +5,12 @@ import { useQuasar, type QTableColumn } from 'quasar';
 import { useRoute, useRouter } from 'vue-router';
 import { apiDownload, apiRequest } from '../api/client';
 import type { PageResult } from '../api/types';
+import AdminCell from '../components/AdminCell.vue';
 import { useCatalogStore, type ResourceCatalogItem } from '../stores/catalog';
-import { useUiStore } from '../stores/ui';
-import { displayValue } from '../utils/format';
 
 const route = useRoute();
 const router = useRouter();
 const catalog = useCatalogStore();
-const ui = useUiStore();
 const { t, te } = useI18n();
 const $q = useQuasar();
 
@@ -39,12 +37,20 @@ const title = computed(() => {
   return te(key) ? t(key) : (resource.value?.label ?? resourceKey.value);
 });
 
+function fieldLabel(field: string): string {
+  return te(`fields.${field}`) ? t(`fields.${field}`) : field;
+}
+
+function fieldKind(field: string): string | undefined {
+  return resource.value?.fields.find((entry) => entry.key === field)?.kind;
+}
+
 const columns = computed<QTableColumn[]>(() => {
   const fields = resource.value?.listFields ?? [];
   return [
     ...fields.map((field) => ({
       name: field,
-      label: field,
+      label: fieldLabel(field),
       field,
       align: 'left' as const,
       sortable: resource.value?.sortable.includes(field) ?? false,
@@ -142,7 +148,10 @@ function onRequest(request: {
 watch(
   resource,
   (value: ResourceCatalogItem | undefined) => {
-    visibleColumns.value = [...(value?.listFields.slice(0, 4) ?? []), 'rowActions'];
+    visibleColumns.value = [
+      ...(value?.defaultColumns ?? value?.listFields.slice(0, 4) ?? []),
+      'rowActions',
+    ];
     pagination.value.sortBy = value?.sortable[0] ?? 'createdAt';
     pagination.value.page = 1;
     filterValues.value = {};
@@ -188,8 +197,15 @@ onMounted(() => {
           dense
           outlined
           clearable
-          :label="filter.field"
-          :options="filter.enumValues ?? []"
+          :label="fieldLabel(filter.field)"
+          :options="
+            (filter.enumValues ?? []).map((value) => ({
+              label: te(`enums.${value}`) ? t(`enums.${value}`) : value,
+              value,
+            }))
+          "
+          emit-value
+          map-options
           @update:model-value="load"
         />
         <q-input
@@ -197,7 +213,7 @@ onMounted(() => {
           v-model="filterValues[filter.field]"
           dense
           outlined
-          :label="filter.field"
+          :label="fieldLabel(filter.field)"
           @keyup.enter="load"
         />
       </div>
@@ -273,9 +289,12 @@ onMounted(() => {
               @click="router.push(`/resources/${resourceKey}/${recordId(props.row)}/edit`)"
             />
           </template>
-          <template v-else>
-            {{ displayValue(props.row[props.col.name], ui.locale, ui.jalali) }}
-          </template>
+          <AdminCell
+            v-else
+            :record="props.row"
+            :field="props.col.name"
+            :kind="fieldKind(props.col.name)"
+          />
         </q-td>
       </template>
     </q-table>

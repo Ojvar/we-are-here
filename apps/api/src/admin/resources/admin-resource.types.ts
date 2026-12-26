@@ -70,6 +70,14 @@ export interface AdminResourceCatalogItem {
   canDelete: boolean;
   canExport: boolean;
   listFields: string[];
+  defaultColumns: string[];
+  fields: Array<{
+    key: string;
+    kind: string;
+    relationResource?: string;
+    currencyField?: string;
+    defaultVisible: boolean;
+  }>;
   sortable: string[];
   filters: AdminResourceFilter[];
   createFields: string[];
