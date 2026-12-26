@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>دليل مسؤول WeAreHere · WeAreHere</title>
+    <link rel="stylesheet" href="../manual.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="../index.html">WeAreHere</a>
+      <nav class="langs"><a href="../en/admin-guide.html">English</a><a href="../fa/admin-guide.html">فارسی</a><a href="../ar/admin-guide.html" aria-current="page">العربية</a></nav>
+      <nav class="guides">
+          <a href="./admin-guide.html" aria-current="page">دليل المسؤول</a>
+          <a href="./user-guide.html">دليل المستخدم</a>
+        </nav>
+    </header>
+    <main>
+      <h1 id="دليل-مسؤول-wearehere">دليل مسؤول WeAreHere</h1>
+<p>هذا الدليل موجّه إلى <strong>مسؤولي المنصة</strong> و<strong>وكلاء الدعم</strong> و<strong>مالكي المؤسسات أو مسؤوليها</strong>. يشرح العمل الذي تؤدّونه في WeAreHere: من يمكنه تسجيل الدخول، وكيف تُدار الحسابات والمؤسسات، وكيف ترتبط الجولات والمال والرحلات المباشرة والإشراف.</p>
+<p>وحدة الإدارة الحالية غلاف Vue مختصر. لوحة إدارة أكمل قيد الإعداد. رُتّب هذا الدليل حسب <strong>المهمة ومجال البيانات</strong> حتى تبقى الخطوات صالحة إذا تغيّرت الشاشات. صور الغلاف الحالي مجموعة في <a href="#الملحق-أ-صور-وحدة-الإدارة-الحالية">الملحق أ</a> وستُحدَّث لاحقًا.</p>
+<blockquote class="callout note"><p><strong>ملاحظة:</strong> لا يوجد بعد تطبيق جوّال أو موقع للمسافر وقائد الجولة. يصل المستخدم النهائي إلى الميزات عبر واجهة API. مهام المسافر اليومية مشروحة في <a href="./user-guide.html">دليل المستخدم</a>.</p></blockquote>
+<h2 id="المحتويات">المحتويات</h2>
+<ol>
+<li><a href="#١-قبل-أن-تبدأ">قبل أن تبدأ</a></li>
+<li><a href="#٢-تسجيل-الدخول-والصلاحيات">تسجيل الدخول والصلاحيات</a></li>
+<li><a href="#٣-كيف-تُنظَّم-الإدارة">كيف تُنظَّم الإدارة</a></li>
+<li><a href="#٤-لوحة-المؤشرات">لوحة المؤشرات</a></li>
+<li><a href="#٥-المستخدمون-والصلاحيات">المستخدمون والصلاحيات</a></li>
+<li><a href="#٦-المؤسسات">المؤسسات</a></li>
+<li><a href="#٧-الجولات-والفهرس">الجولات والفهرس</a></li>
+<li><a href="#٨-الحجوزات-والمجموعات">الحجوزات والمجموعات</a></li>
+<li><a href="#٩-الشؤون-المالية">الشؤون المالية</a></li>
+<li><a href="#١٠-التشغيل-المباشر">التشغيل المباشر</a></li>
+<li><a href="#١١-التواصل">التواصل</a></li>
+<li><a href="#١٢-المحتوى-والإشراف">المحتوى والإشراف</a></li>
+<li><a href="#١٣-ملاحظات-الدعم">ملاحظات الدعم</a></li>
+<li><a href="#١٤-سجل-التدقيق">سجل التدقيق</a></li>
+<li><a href="#١٥-المشغّلون-التشغيل-والنسخ-الاحتياطي-والاستعادة">المشغّلون: التشغيل والنسخ الاحتياطي والاستعادة</a></li>
+<li><a href="#١٦-استكشاف-الأخطاء-والأسئلة-الشائعة">استكشاف الأخطاء والأسئلة الشائعة</a></li>
+<li><a href="#١٧-مسرد-المصطلحات">مسرد المصطلحات</a></li>
+<li><a href="#الملحق-أ-صور-وحدة-الإدارة-الحالية">الملحق أ. صور وحدة الإدارة الحالية</a></li>
+</ol>
+<h2 id="١-قبل-أن-تبدأ">١. قبل أن تبدأ</h2>
+<p>تحتاج إلى:</p>
+<ul>
+<li>حساب مسموح له بدخول وحدة الإدارة</li>
+<li>عنوان وحدة الإدارة (محليًا: <span dir="ltr"><code dir="ltr">http://localhost:5173</code></span>)</li>
+<li>عنوان واجهة API (محليًا: <span dir="ltr"><code dir="ltr">http://localhost:3000</code></span>، وSwagger على <span dir="ltr"><code dir="ltr">/docs</code></span>)</li>
+</ul>
+<p>تنشئ بيانات البذرة المحلية، خارج بيئة الإنتاج، الحساب <span dir="ltr"><code dir="ltr">admin@wearehere.local</code></span>. تُؤخذ كلمة المرور من <span dir="ltr"><code dir="ltr">SEED_ADMIN_PASSWORD</code></span>، أو من القيمة المحلية الافتراضية في <span dir="ltr"><code dir="ltr">apps/api/prisma/seed.ts</code></span> إذا لم يُضبط المتغير. <strong>غيّر كلمة المرور قبل أن يصل أي شخص آخر إلى البيئة.</strong> لا يطبع هذا الدليل كلمة المرور الافتراضية.</p>
+<blockquote class="callout warning"><p><strong>تحذير:</strong> لا تضع أسرارًا حقيقية أو قيم JWT أو سر استدعاء الدفع في التذاكر أو لقطات الشاشة.</p></blockquote>
+<h2 id="٢-تسجيل-الدخول-والصلاحيات">٢. تسجيل الدخول والصلاحيات</h2>
+<ol>
+<li>افتح وحدة الإدارة.</li>
+<li>أدخل بريد المشغّل وكلمة المرور.</li>
+<li>اختر <strong>تسجيل الدخول</strong>.</li>
+<li>إذا كان الحساب مسؤول منصة أو وكيل دعم أو مالك/مسؤول مؤسسة، تُفتح الوحدة. تُرفض الحسابات الأخرى.</li>
+</ol>
+<p>تحتفظ الوحدة برمز وصول قصير العمر وتجدّده تلقائيًا. <strong>تسجيل الخروج</strong> ينهي الجلسة الحالية.</p>
+<p>من يمكنه فتح الوحدة:</p>
+<div class="table-wrap"><table><thead><tr>
+<th>الدور</th>
+<th>ما يراه</th>
+</tr></thead><tbody>
+<tr>
+<td><span dir="ltr"><code dir="ltr">PLATFORM_ADMIN</code></span></td>
+<td>المنصة كلها</td>
+</tr>
+<tr>
+<td><span dir="ltr"><code dir="ltr">SUPPORT_AGENT</code></span></td>
+<td>مؤشرات المنصة والشكاوى والذكريات وسجلات التدقيق؛ دون إدارة أدوار المستخدمين</td>
+</tr>
+<tr>
+<td>مالك المؤسسة أو مسؤولها</td>
+<td>المؤسسات التي يديرها فقط</td>
+</tr>
+<tr>
+<td>مسافر أو عضو عادي</td>
+<td>لا دخول إلى وحدة الإدارة</td>
+</tr>
+</tbody></table></div>
+<blockquote class="callout tip"><p><strong>نصيحة:</strong> إذا نجح تسجيل الدخول على API ثم أعادتك الوحدة إلى صفحة الدخول، فالحساب موثّق لكنه ليس مشغّل إدارة.</p></blockquote>
+<h2 id="٣-كيف-تنظم-الإدارة">٣. كيف تُنظَّم الإدارة</h2>
+<p>تفصل WeAreHere <strong>الأدوار العامة</strong> عن <strong>عضوية المؤسسة</strong>.</p>
+<ul>
+<li>الأدوار العامة تشمل <span dir="ltr"><code dir="ltr">TOURIST</code></span> و<span dir="ltr"><code dir="ltr">TOUR_LEADER</code></span> و<span dir="ltr"><code dir="ltr">PLATFORM_ADMIN</code></span> و<span dir="ltr"><code dir="ltr">SUPPORT_AGENT</code></span>.</li>
+<li>أدوار المؤسسة هي <span dir="ltr"><code dir="ltr">OWNER</code></span> و<span dir="ltr"><code dir="ltr">ADMIN</code></span> و<span dir="ltr"><code dir="ltr">MEMBER</code></span>.</li>
+<li>يستطيع مسؤول المنصة العمل عبر المستأجرين. يعمل مسؤول المؤسسة داخل مؤسسته فقط. القراءة أو الكتابة عبر المؤسسات تُرجع <span dir="ltr"><code dir="ltr">403</code></span>.</li>
+</ul>
+<p>تتطلب إجراءات الإدارة الحساسة <strong>سببًا</strong> قصيرًا. يُحفظ السبب مع سجل التدقيق.</p>
+<h2 id="٤-لوحة-المؤشرات">٤. لوحة المؤشرات</h2>
+<p>لوحة المؤشرات لقطة للصحة وحجم العمل، وليست منظومة تقارير كاملة.</p>
+<p>يرى مشغّل المنصة أعدادًا مثل:</p>
+<ul>
+<li>صحة API</li>
+<li>المستخدمون النشطون</li>
+<li>المؤسسات</li>
+<li>الجولات المنشورة</li>
+<li>الشكاوى المفتوحة</li>
+<li>الذكريات بانتظار الموافقة</li>
+<li>إجمالي المدفوعات الناجحة بوحدات العملة الصغرى</li>
+</ul>
+<p>يرى مشغّل المؤسسة الفكرة نفسها، مقصورة على مؤسسته.</p>
+<p>استخدم اللوحة لتقرر الخطوة التالية: ارتفاع الشكاوى المفتوحة، أو ذكريات معلّقة، أو عمل فهرس غير مكتمل.</p>
+<h2 id="٥-المستخدمون-والصلاحيات">٥. المستخدمون والصلاحيات</h2>
+<h3 id="العثور-على-حساب">العثور على حساب</h3>
+<ol>
+<li>افتح قسم المستخدمين (مسؤول المنصة فقط).</li>
+<li>ابحث بالبريد أو الاسم الظاهر.</li>
+<li>صفِّ حسب الحالة: <span dir="ltr"><code dir="ltr">ACTIVE</code></span> أو <span dir="ltr"><code dir="ltr">SUSPENDED</code></span> أو <span dir="ltr"><code dir="ltr">PENDING_VERIFICATION</code></span>.</li>
+</ol>
+<p>يبدأ التسجيل الجديد بحالة <span dir="ltr"><code dir="ltr">PENDING_VERIFICATION</code></span> حتى يُؤكَّد البريد أو الهاتف. يستخدم التحقق حاليًا محوّل تسليم تجريبيًا. لا يوجد مزوّد بريد أو رسائل قصيرة حقيقي متصل.</p>
+<h3 id="الإيقاف-أو-إعادة-التفعيل">الإيقاف أو إعادة التفعيل</h3>
+<ol>
+<li>افتح المستخدم.</li>
+<li>أوقف الحساب واكتب سببًا. تُلغى الجلسات النشطة.</li>
+<li>أعد التفعيل لاحقًا إذا كان ينبغي أن يعود الشخص.</li>
+</ol>
+<blockquote class="callout warning"><p><strong>تحذير:</strong> إيقاف مسؤول منصة إجراء عالي الأثر. أبقِ مسؤول منصة واحدًا على الأقل يمكن الوصول إليه.</p></blockquote>
+<h3 id="منح-الأدوار-العامة-أو-سحبها">منح الأدوار العامة أو سحبها</h3>
+<p>تغيير الأدوار متاح لمسؤول المنصة عبر واجهة الإدارة (<span dir="ltr"><code dir="ltr">POST /api/v1/admin/users/:userId/roles</code></span> و<span dir="ltr"><code dir="ltr">DELETE /api/v1/admin/users/:userId/roles/:role</code></span>). تعرض الوحدة الحالية الأدوار لكنها لا تقدّم بعد محرّر أدوار.</p>
+<p>ضوابط متوقعة:</p>
+<ul>
+<li>لا يمكنك تنزيل نفسك من آخر مقعد لمسؤول المنصة.</li>
+<li>ترفض فحوصات آخر مسؤول وخفض الصلاحية الذاتية إزالة الدور غير الآمنة.</li>
+</ul>
+<p>امنح <span dir="ltr"><code dir="ltr">TOUR_LEADER</code></span> عندما ينبغي للشخص نشر جولات يملكها القائد. إدارة جولات المؤسسة تأتي من عضوية <span dir="ltr"><code dir="ltr">OWNER</code></span>/<span dir="ltr"><code dir="ltr">ADMIN</code></span>، لا من ذلك الدور العام وحده.</p>
+<h2 id="٦-المؤسسات">٦. المؤسسات</h2>
+<p>المؤسسة هي منظّم الجولات أو النادي أو الوكالة. يصبح منشئ المؤسسة مالكها.</p>
+<h3 id="مراجعة-المنصة">مراجعة المنصة</h3>
+<ol>
+<li>اعرض قائمة المؤسسات.</li>
+<li>تحقق مما إذا كانت كل مؤسسة موثّقة.</li>
+<li><strong>وثّق</strong> المؤسسة بعد مراجعة المنظّم. التوثيق لمسؤول المنصة فقط.</li>
+<li><strong>أوقف</strong> مؤسسة ينبغي أن تتوقف عن العمل. <strong>أعد تفعيلها</strong> عندما تُغلق المسألة.</li>
+</ol>
+<p>يستطيع مسؤولو المؤسسة الاطلاع على مؤسستهم والأعضاء والجولات والاشتراكات والشكاوى والذكريات ومسار التدقيق. لا يستطيعون توثيق المؤسسة أو إيقافها بأنفسهم.</p>
+<h3 id="العضوية">العضوية</h3>
+<p>يدعو المالك والمسؤول مستخدمين قائمين بالمعرّف أو البريد أو الهاتف، ثم يقبل المدعو الدعوة. العضوية منفصلة عن الأدوار العامة.</p>
+<h2 id="٧-الجولات-والفهرس">٧. الجولات والفهرس</h2>
+<p>الجولة هي المنتج المنشور: العنوان والفئة ونقطة اللقاء والمحطات والسعر والجداول. <strong>مجموعة الجولة</strong> هي انطلاقة واحدة لتلك الجولة.</p>
+<p>حالات الجولة:</p>
+<div class="table-wrap"><table><thead><tr>
+<th>الحالة</th>
+<th>المعنى</th>
+</tr></thead><tbody>
+<tr>
+<td><span dir="ltr"><code dir="ltr">DRAFT</code></span></td>
+<td>غير عامة</td>
+</tr>
+<tr>
+<td><span dir="ltr"><code dir="ltr">PUBLISHED</code></span></td>
+<td>ظاهرة في الاكتشاف العام</td>
+</tr>
+<tr>
+<td><span dir="ltr"><code dir="ltr">SUSPENDED</code></span></td>
+<td>مخفية عن الاكتشاف العام</td>
+</tr>
+<tr>
+<td><span dir="ltr"><code dir="ltr">ARCHIVED</code></span></td>
+<td>مغلقة</td>
+</tr>
+</tbody></table></div>
+<h3 id="ما-يستطيع-المسؤول-فعله">ما يستطيع المسؤول فعله</h3>
+<ol>
+<li>اعرض جولات المنصة أو مؤسسة واحدة.</li>
+<li><strong>أوقف</strong> الجولة حتى لا يجدها المسافر. سجّل سببًا.</li>
+<li><strong>أرشف قسرًا</strong> جولة، بما فيها جولة ما زالت عليها حجوزات نشطة. الأرشفة العادية للقائد ممنوعة ما دامت الحجوزات نشطة.</li>
+<li>أعد تفعيل جولة موقوفة عبر واجهة الإدارة عندما ينبغي أن تعود إلى حالتها العامة السابقة.</li>
+</ol>
+<p>ينشئ القادة ومسؤولو المؤسسات جولاتهم ويعدّلونها وينشرونها ويؤرشفونها. يتحقق النشر من استحقاقات الخطة مثل <span dir="ltr"><code dir="ltr">max_published_tours</code></span>.</p>
+<blockquote class="callout tip"><p><strong>نصيحة:</strong> الفئات المزروعة هي Hiking وCultural وAdventure. يستطيع مسؤول المنصة إضافة فئات عبر API.</p></blockquote>
+<h2 id="٨-الحجوزات-والمجموعات">٨. الحجوزات والمجموعات</h2>
+<p>يحجز المسافر مقاعد على مجموعة جولة <strong>مفتوحة</strong>. تُفرض السعة في قاعدة البيانات، فلا يمكن لحجزين متزامنين تجاوز سعة الانطلاقة نفسها.</p>
+<p>حالات الحجز التي تراها في الدعم:</p>
+<div class="table-wrap"><table><thead><tr>
+<th>الحالة</th>
+<th>المعنى</th>
+</tr></thead><tbody>
+<tr>
+<td><span dir="ltr"><code dir="ltr">RESERVED</code></span></td>
+<td>المقاعد محجوزة؛ ما زال الدفع مطلوبًا</td>
+</tr>
+<tr>
+<td><span dir="ltr"><code dir="ltr">CONFIRMED</code></span></td>
+<td>حجز مجاني، أو حجز مدفوع بعد دفع ناجح</td>
+</tr>
+<tr>
+<td><span dir="ltr"><code dir="ltr">CANCELED</code></span></td>
+<td>أُفرج عن المقاعد؛ يمكن رد المبلغ المقبوض</td>
+</tr>
+</tbody></table></div>
+<p>يبقى الحجز غير المدفوع محجوزًا حتى يُلغى. عامل انتهاء الحجز غير المدفوع تلقائيًا <strong>غير منفَّذ</strong>.</p>
+<p>لا تتضمن وحدة الإدارة الحالية مستعرض حجوزات مستقلًا. استخدم أعداد لوحة المؤشرات وملاحظات الدعم وواجهة API (<span dir="ltr"><code dir="ltr">GET /api/v1/admin/support</code></span> ومسارات الحجز) عند التحقيق في حجز.</p>
+<p>عمليات المجموعة (البدء والإنهاء والقادة والأعضاء) من عمل قائد الجولة. يتدخل المسؤول عبر إيقاف الجولة والشكاوى ومراجعة التدقيق.</p>
+<h2 id="٩-الشؤون-المالية">٩. الشؤون المالية</h2>
+<p>يُحفظ المال كأعداد صحيحة من <strong>الوحدات الصغرى</strong>. في هذا الإصدار لمبالغ الريال، <span dir="ltr"><code dir="ltr">1500000</code></span> تعني ١٬٥٠٠٬٠٠٠ ريال.</p>
+<h3 id="الخطط-والاشتراكات">الخطط والاشتراكات</h3>
+<ul>
+<li>تُعرض الخطط العامة في <span dir="ltr"><code dir="ltr">GET /api/v1/plans</code></span>.</li>
+<li>الخطط الأساسية المزروعة هي <span dir="ltr"><code dir="ltr">leader-starter</code></span> و<span dir="ltr"><code dir="ltr">org-standard</code></span>. سعر كلتيهما حاليًا صفر.</li>
+<li>ينشئ قادة الجولات ومسؤولو المؤسسات الاشتراكات. تُفعَّل الخطة المجانية فورًا. تبقى الخطة المدفوعة <span dir="ltr"><code dir="ltr">PENDING</code></span> حتى ينجح الدفع.</li>
+<li>يستطيع مسؤول المنصة إنشاء الخطط والميزات الديناميكية أو تحديثها عبر API. تعرض الوحدة الحالية نظرة عامة على الاشتراكات، ولا تتضمن بعد محرّر خطط.</li>
+</ul>
+<h3 id="المدفوعات-والدفتر-والتحويلات">المدفوعات والدفتر والتحويلات</h3>
+<ul>
+<li>يستخدم الدفع المحوّلين التجريبيين <span dir="ltr"><code dir="ltr">MOCK_IR</code></span> و<span dir="ltr"><code dir="ltr">MOCK_INTL</code></span>. بوابات زرين‌بال وآيدي‌پي وStripe الحقيقية <strong>غير مضبوطة</strong>.</li>
+<li>تكتب المدفوعات الناجحة قيود دفتر مزدوجة. القيود غير قابلة للتغيير بعد الاعتماد النهائي.</li>
+<li>يستطيع القائد قراءة الرصيد وطلب التحويل بعد نافذة الاحتجاز. يراجع مسؤول المنصة التحويلات عبر <span dir="ltr"><code dir="ltr">/api/v1/admin/payouts</code></span>.</li>
+<li>تعرض لوحة المؤشرات إجمالي المدفوعات الناجحة. قوائم المدفوعات والدفتر التفصيلية متاحة في الوحدة الحالية عبر API فقط: <span dir="ltr"><code dir="ltr">GET /api/v1/admin/payments</code></span> و<span dir="ltr"><code dir="ltr">GET /api/v1/admin/ledger</code></span>.</li>
+</ul>
+<blockquote class="callout warning"><p><strong>تحذير:</strong> يرفض إقلاع الإنتاج حاليًا محوّلات الدفع والخرائط التجريبية، والمحوّلات الحقيقية غير منفَّذة. لا تعامل مرشح الإصدار هذا على أنه جاهز للإنتاج. راجع <span dir="ltr"><code dir="ltr">KNOWN_ISSUES.md</code></span>.</p></blockquote>
+<h2 id="١٠-التشغيل-المباشر">١٠. التشغيل المباشر</h2>
+<p>الموقع المباشر <strong>مطفأ افتراضيًا</strong>. يمنح كل مشارك الموافقة أو يوقفها مؤقتًا أو يستأنفها أو يسحبها لمجموعة جولة واحدة.</p>
+<p>يُقبل التتبع فقط عندما تكون المجموعة <span dir="ltr"><code dir="ltr">IN_PROGRESS</code></span> وداخل نافذة الجولة. يبدأ القائد العمليات وينهيها صراحة. إنهاء المجموعة يوقف التتبع.</p>
+<p>يستطيع القائد أيضًا:</p>
+<ul>
+<li>إنشاء نقاط تحقق، بما فيها الاشتقاق من محطات الجولة</li>
+<li>مراجعة الحضور</li>
+<li>وضع قواعد السياج الجغرافي أو انحراف المسار</li>
+<li>الإقرار بتنبيهات الموقع</li>
+</ul>
+<p>يستطيع المستخدم حذف سجل موقعه. يُزال السجل المنتهي وفق سياسة الاحتفاظ. تُحجب الإحداثيات من السجلات.</p>
+<p>لا يدير المسؤول عادة رحلة مباشرة. تتدخل عندما تحتاج شكوى أو طلب خصوصية أو جولة موقوفة إلى تحقيق. تطهير سجل الموقع المنتهي إجراء API لمسؤول المنصة: <span dir="ltr"><code dir="ltr">POST /api/v1/admin/locations/purge-expired</code></span>.</p>
+<p>بيانات اعتماد خرائط نشان وبلد وMapbox وGoogle غير مضبوطة. تستخدم الخرائط المحلية محوّلات تجريبية.</p>
+<h2 id="١١-التواصل">١١. التواصل</h2>
+<p>محادثة المجموعة تخص مجموعة جولة. تُسمح المحادثة المباشرة فقط عندما يشترك شخصان في مجموعة جولة نشطة أو مؤسسة.</p>
+<p>تُنشأ جلسات الصوت والفيديو والضغط للتحدث لكل مجموعة. يسمح الضغط للتحدث بمتحدث واحد في كل مرة. يستطيع القائد تحرير الدور قسرًا.</p>
+<p><strong>وضع السائق</strong> يمنع الكتابة ونشر الفيديو. تبقى الحالات الجاهزة والضغط للتحدث متاحة.</p>
+<p>لا تلزم خوادم LiveKit وTURN الحية لفحوص API المحلية. يرفض الإنتاج محوّل RTC التجريبي. جودة المكالمة على جهاز حقيقي غير موثّقة لأن تطبيق الجوّال ما زال عنصرًا نائبًا.</p>
+<p>لا تتضمن وحدة الإدارة مراقب محادثة أو مكالمات. استخدم الشكاوى وملاحظات الدعم وسجلات التدقيق عند الإبلاغ عن حادث تواصل.</p>
+<h2 id="١٢-المحتوى-والإشراف">١٢. المحتوى والإشراف</h2>
+<h3 id="الذكريات">الذكريات</h3>
+<ol>
+<li>يرفع المشارك وسائط خاصة ويضيفها إلى ألبوم المجموعة.</li>
+<li>تبدأ ذكريات المجموعة بحالة <span dir="ltr"><code dir="ltr">PENDING</code></span>.</li>
+<li>يوافق القائد أو مشغّل المنصة على الذكرى أو يرفضها أو يخفيها.</li>
+<li>يتطلب الظهور العام أيضًا موافقة المالك على المشاركة العامة. سحب الموافقة يخفي الذكرى فورًا.</li>
+</ol>
+<p>تعرض صفحة الإشراف في الوحدة الحالية الشكاوى المفتوحة والذكريات المعلّقة، مع زرَّي موافقة/رفض للذكريات.</p>
+<h3 id="الشكاوى">الشكاوى</h3>
+<p>يستطيع أي مستخدم مسجّل تقديم شكوى ضد جولة أو مجموعة أو قائد أو مؤسسة أو ذكرى أو تعليق أو تقييم. تشمل الفئات السلامة والتحرش والاحتيال والمحتوى والخصوصية وغير ذلك.</p>
+<p>دورة الحياة:</p>
+<ol>
+<li><span dir="ltr"><code dir="ltr">OPEN</code></span></li>
+<li><span dir="ltr"><code dir="ltr">UNDER_REVIEW</code></span></li>
+<li><span dir="ltr"><code dir="ltr">RESOLVED</code></span> أو <span dir="ltr"><code dir="ltr">DISMISSED</code></span></li>
+</ol>
+<p>ينقل مشرفو المنصة الشكوى عبر هذه الدورة بواجهة الشكاوى (<span dir="ltr"><code dir="ltr">/api/v1/admin/complaints/:id/review</code></span> و<span dir="ltr"><code dir="ltr">.../resolve</code></span> و<span dir="ltr"><code dir="ltr">.../dismiss</code></span>). تعرض الوحدة الحالية الشكاوى المفتوحة، ولا تتضمن بعد أزرار المراجعة/الحل. كل إجراء إشراف غير قابل للتغيير ويُسجَّل في التدقيق.</p>
+<h2 id="١٣-ملاحظات-الدعم">١٣. ملاحظات الدعم</h2>
+<p>ملاحظات الدعم تعليقات داخلية على مستخدم أو مؤسسة أو حجز أو شكوى أو جولة. لا يراها المسافر.</p>
+<ul>
+<li>المنصة: <span dir="ltr"><code dir="ltr">GET/POST /api/v1/admin/support/notes</code></span></li>
+<li>المؤسسة: <span dir="ltr"><code dir="ltr">GET/POST /api/v1/admin/orgs/:organizationId/support/notes</code></span></li>
+</ul>
+<p>لا توجد في الوحدة الحالية شاشة لملاحظات الدعم. استخدم API أو Swagger حتى تصل لوحة الإدارة الأكمل.</p>
+<p>اكتب ملاحظة يستطيع مشغّل آخر العمل عليها: ماذا فحصت، ومن تواصلت معه، وما الذي بقي مفتوحًا.</p>
+<h2 id="١٤-سجل-التدقيق">١٤. سجل التدقيق</h2>
+<p>تكتب تعديلات الإدارة في <span dir="ltr"><code dir="ltr">audit_logs</code></span>. تشمل الإجراءات المعتادة تسجيل الدخول وتغيير الأدوار وتوثيق المؤسسة وإيقاف الجولة واستدعاء الدفع وملاحظات الدعم.</p>
+<ol>
+<li>افتح سجل التدقيق.</li>
+<li>صفِّ باسم الإجراء عندما تعرفه، مثل <span dir="ltr"><code dir="ltr">TOUR_SUSPENDED</code></span>.</li>
+<li>طابق نوع المورد ومعرّفه مع المستخدم أو الجولة أو الشكوى التي تحقق فيها.</li>
+</ol>
+<p>يرى مسؤولو المؤسسة مسار تدقيق مؤسستهم فقط. يرى قرّاء المنصة سجل المنصة.</p>
+<h2 id="١٥-المشغلون-التشغيل-والنسخ-الاحتياطي-والاستعادة">١٥. المشغّلون: التشغيل والنسخ الاحتياطي والاستعادة</h2>
+<h3 id="تشغيل-المكدس-المحلي">تشغيل المكدس المحلي</h3>
+<pre dir="ltr"><code>corepack enable
+pnpm install
+cp .env.example .env
+# اضبط DATABASE_URL و REDIS_URL كما في README الجذر
+docker compose up -d
+pnpm prisma:generate
+pnpm db:migrate:deploy
+pnpm db:seed
+pnpm --filter @wearehere/contracts build
+pnpm --filter @wearehere/api dev
+pnpm --filter @wearehere/admin dev</code></pre>
+<ul>
+<li>API: <span dir="ltr"><code dir="ltr">http://localhost:3000</code></span></li>
+<li>الإدارة: <span dir="ltr"><code dir="ltr">http://localhost:5173</code></span></li>
+<li>Swagger: <span dir="ltr"><code dir="ltr">http://localhost:3000/docs</code></span></li>
+</ul>
+<p>ابنِ <span dir="ltr"><code dir="ltr">@wearehere/contracts</code></span> قبل API إذا تعذّر على مراقب Nest حل تلك الحزمة.</p>
+<h3 id="النسخ-الاحتياطي-والاستعادة">النسخ الاحتياطي والاستعادة</h3>
+<p>PostgreSQL هو مصدر الحقيقة. اتبع <span dir="ltr"><a href="../../operations/BACKUP_AND_RESTORE.html"><code dir="ltr">docs/operations/BACKUP_AND_RESTORE.md</code></a></span>.</p>
+<pre dir="ltr"><code>BACKUP_FORMAT=custom ./infra/scripts/backup-postgres.sh
+TARGET_DB=wearehere_restore_verify ./infra/scripts/restore-postgres.sh infra/backups/&lt;dump-file&gt;
+./infra/scripts/verify-backup-restore.sh</code></pre>
+<p>ترفض الاستعادة الكتابة فوق قاعدة المصدر ما لم يكن <span dir="ltr"><code dir="ltr">ALLOW_DESTRUCTIVE_RESTORE=true</code></span>. ملاحظات النشر في <span dir="ltr"><a href="../../operations/DEPLOYMENT.html"><code dir="ltr">docs/operations/DEPLOYMENT.md</code></a></span>.</p>
+<h2 id="١٦-استكشاف-الأخطاء-والأسئلة-الشائعة">١٦. استكشاف الأخطاء والأسئلة الشائعة</h2>
+<p><strong>لا أستطيع تسجيل الدخول.</strong>  </p>
+<p>تحقق من البريد وكلمة المرور وحالة الحساب. لا يحتفظ المستخدم الموقوف بجلسة. المحاولات الكثيرة تُرجع HTTP <span dir="ltr"><code dir="ltr">429</code></span>.</p>
+<p><strong>ينجح الدخول ثم تعيدني الوحدة إلى صفحة الدخول.</strong>  </p>
+<p>الحساب ليس مسؤول منصة أو وكيل دعم أو مالك/مسؤول مؤسسة.</p>
+<p><strong>صفحة المستخدمين غير ظاهرة.</strong>  </p>
+<p><span dir="ltr"><code dir="ltr">PLATFORM_ADMIN</code></span> وحده يستطيع سرد المستخدمين. لا يحصل مسؤولو المؤسسات على تلك الصفحة.</p>
+<p><strong>اختفت جولة منشورة من الاكتشاف.</strong>  </p>
+<p>تحقق مما إذا كان مسؤول قد أوقفها. تبقى الجولة الموقوفة مخفية حتى إعادة التفعيل.</p>
+<p><strong>دفع المسافر لكن الحجز ما زال محجوزًا.</strong>  </p>
+<p>تأكد من قبول الاستدعاء التجريبي. بوابات الدفع الحقيقية غير متصلة.</p>
+<p><strong>لا تصل رموز التحقق بالبريد أو الرسائل القصيرة.</strong>  </p>
+<p>هذا متوقع في هذا الإصدار. التسليم تجريبي. في التطوير المحلي فعّل <span dir="ltr"><code dir="ltr">VERIFICATION_MOCK_OUTBOX_ENABLED</code></span> واقرأ <span dir="ltr"><code dir="ltr">GET /api/v1/auth/verify/mock-outbox</code></span>.</p>
+<p><strong>أين أغيّر الخطط أو أكتب ملاحظات الدعم؟</strong>  </p>
+<p>هذه الإجراءات موجودة على API. لا تعرض الوحدة الحالية كل مسارات الإدارة.</p>
+<p><strong>هل يمكن تشغيل هذا في الإنتاج اليوم؟</strong>  </p>
+<p>لا. راجع <span dir="ltr"><code dir="ltr">KNOWN_ISSUES.md</code></span> و<span dir="ltr"><code dir="ltr">RELEASE_NOTES.md</code></span>. تلزم محوّلات الدفع والخرائط وRTC والتخزين الحقيقية، ويرفض الإنتاج المحوّلات التجريبية.</p>
+<h2 id="١٧-مسرد-المصطلحات">١٧. مسرد المصطلحات</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>المصطلح</th>
+<th>المعنى</th>
+</tr></thead><tbody>
+<tr>
+<td>مسؤول المنصة</td>
+<td>مشغّل عام يحمل <span dir="ltr"><code dir="ltr">PLATFORM_ADMIN</code></span></td>
+</tr>
+<tr>
+<td>المؤسسة</td>
+<td>مستأجر يمكنه امتلاك جولات وأعضاء</td>
+</tr>
+<tr>
+<td>الجولة</td>
+<td>منتج الفهرس مع السعر والمسار والجداول</td>
+</tr>
+<tr>
+<td>مجموعة الجولة</td>
+<td>انطلاقة واحدة من جولة</td>
+</tr>
+<tr>
+<td>الاستحقاق</td>
+<td>حد الخطة أو ميزتها، مثل أقصى عدد للجولات المنشورة</td>
+</tr>
+<tr>
+<td>الوحدات الصغرى</td>
+<td>مبلغ مالي صحيح؛ ليس قيمة عشرية أبدًا</td>
+</tr>
+<tr>
+<td>الموافقة</td>
+<td>إذن صريح للموقع المباشر والذكريات العامة</td>
+</tr>
+<tr>
+<td>سجل التدقيق</td>
+<td>سجل غير قابل للتغيير للإجراءات الحساسة</td>
+</tr>
+</tbody></table></div>
+<h2 id="الملحق-أ-صور-وحدة-الإدارة-الحالية">الملحق أ. صور وحدة الإدارة الحالية</h2>
+<p>تعرض هذه الصور غلاف Vue <strong>الحالي</strong> ببيانات تجريبية محلية. هي وسيلة مساعدة وليست مصدر الحقيقة للوحة الإدارة التالية. أعد التقاطها بالأمر <span dir="ltr"><code dir="ltr">node scripts/capture-admin-screenshots.mjs</code></span> بعد تشغيل المكدس. كلمات المرور غير ظاهرة.</p>
+<p><strong>تسجيل الدخول</strong></p>
+<p><img src="../images/admin-login.png" alt="شاشة دخول المسؤول" /></p>
+<p><strong>لوحة المؤشرات</strong></p>
+<p><img src="../images/admin-dashboard.png" alt="لوحة المؤشرات التشغيلية" /></p>
+<p><strong>المستخدمون</strong></p>
+<p><img src="../images/admin-users.png" alt="قائمة المستخدمين" /></p>
+<p><strong>المؤسسات</strong></p>
+<p><img src="../images/admin-organizations.png" alt="قائمة المؤسسات" /></p>
+<p><strong>الجولات</strong></p>
+<p><img src="../images/admin-tours.png" alt="قائمة الجولات" /></p>
+<p><strong>الاشتراكات</strong></p>
+<p><img src="../images/admin-subscriptions.png" alt="نظرة عامة على الاشتراكات" /></p>
+<p><strong>الشكاوى والذكريات</strong></p>
+<p><img src="../images/admin-complaints.png" alt="طوابير الإشراف" /></p>
+<p><strong>سجل التدقيق</strong></p>
+<p><img src="../images/admin-audit.png" alt="سجل التدقيق" /></p>
+    </main>
+  </body>
+</html>

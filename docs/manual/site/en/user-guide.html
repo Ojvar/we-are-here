@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WeAreHere user guide · WeAreHere</title>
+    <link rel="stylesheet" href="../manual.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="../index.html">WeAreHere</a>
+      <nav class="langs"><a href="../en/user-guide.html" aria-current="page">English</a><a href="../fa/user-guide.html">فارسی</a><a href="../ar/user-guide.html">العربية</a></nav>
+      <nav class="guides">
+          <a href="./admin-guide.html">Admin guide</a>
+          <a href="./user-guide.html" aria-current="page">User guide</a>
+        </nav>
+    </header>
+    <main>
+      <h1 id="wearehere-user-guide">WeAreHere user guide</h1>
+<p>Welcome. WeAreHere helps travelers, tour leaders, and tour organizations plan trips, keep a group together, and look after payments and memories.</p>
+<blockquote class="callout note"><p><strong>Client app in development:</strong> the Android/iOS app and a traveler website are not available yet. <code dir="ltr">apps/mobile</code> is a placeholder. This guide describes what you can do <strong>on the platform</strong>. When the client app ships, the same tasks will appear as screens. Integrators can use the <a href="#appendix-api-endpoints-for-integrators">API appendix</a>.</p></blockquote>
+<h2 id="contents">Contents</h2>
+<ol>
+<li><a href="#1-who-this-guide-is-for">Who this guide is for</a></li>
+<li><a href="#2-create-an-account-and-sign-in">Create an account and sign in</a></li>
+<li><a href="#3-verify-email-or-phone">Verify email or phone</a></li>
+<li><a href="#4-organizations">Organizations</a></li>
+<li><a href="#5-plans-and-subscriptions">Plans and subscriptions</a></li>
+<li><a href="#6-create-and-publish-a-tour">Create and publish a tour</a></li>
+<li><a href="#7-groups-and-departures">Groups and departures</a></li>
+<li><a href="#8-book-a-tour-and-pay">Book a tour and pay</a></li>
+<li><a href="#9-live-location-and-privacy">Live location and privacy</a></li>
+<li><a href="#10-check-ins-and-checkpoints">Check-ins and checkpoints</a></li>
+<li><a href="#11-group-chat-and-direct-messages">Group chat and direct messages</a></li>
+<li><a href="#12-voice-video-and-push-to-talk">Voice, video, and push-to-talk</a></li>
+<li><a href="#13-driver-mode">Driver Mode</a></li>
+<li><a href="#14-memories-and-albums">Memories and albums</a></li>
+<li><a href="#15-reviews">Reviews</a></li>
+<li><a href="#16-complaints">Complaints</a></li>
+<li><a href="#17-faq">FAQ</a></li>
+<li><a href="#18-glossary">Glossary</a></li>
+<li><a href="#appendix-api-endpoints-for-integrators">Appendix. API endpoints for integrators</a></li>
+</ol>
+<h2 id="1-who-this-guide-is-for">1. Who this guide is for</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>You are</th>
+<th>You typically</th>
+</tr></thead><tbody>
+<tr>
+<td>Traveler</td>
+<td>Register, book, join a group, share location only if you choose, chat, add memories, review</td>
+</tr>
+<tr>
+<td>Tour leader</td>
+<td>Subscribe to a plan, publish tours, open departures, run the live trip</td>
+</tr>
+<tr>
+<td>Organization owner or admin</td>
+<td>Create an organization, invite members, publish organization tours</td>
+</tr>
+</tbody></table></div>
+<p>Every new account starts as a traveler (<code dir="ltr">TOURIST</code>). A platform admin grants the tour-leader role when you are ready to publish leader-owned tours.</p>
+<h2 id="2-create-an-account-and-sign-in">2. Create an account and sign in</h2>
+<ol>
+<li>Register with an email address <strong>or</strong> a phone number in international form, for example <code dir="ltr">+989121234567</code>.</li>
+<li>Choose a password of at least 10 characters.</li>
+<li>Add the display name other people will see.</li>
+<li>Optionally set language (<code dir="ltr">fa</code>, <code dir="ltr">ar</code>, <code dir="ltr">en</code>, …) and time zone (<code dir="ltr">Asia/Tehran</code>).</li>
+<li>Sign in with the same email or phone and password.</li>
+</ol>
+<p>You receive a short-lived access token and a refresh token. If a refresh token is reused, the session family is revoked. You can list sessions and sign out of one device or every device.</p>
+<blockquote class="callout tip"><p><strong>Tip:</strong> Keep your password private. WeAreHere staff will not ask you to send it.</p></blockquote>
+<h2 id="3-verify-email-or-phone">3. Verify email or phone</h2>
+<p>New accounts start as pending verification.</p>
+<ol>
+<li>Request a verification code for email or phone.</li>
+<li>Enter the 6-digit code before it expires.</li>
+<li>After confirmation, the account becomes active.</li>
+</ol>
+<blockquote class="callout note"><p><strong>Note:</strong> Live email and SMS delivery is not connected yet. In local development, operators can read mock codes from the verification outbox. You will not receive a real message until a delivery provider is added.</p></blockquote>
+<h2 id="4-organizations">4. Organizations</h2>
+<p>An organization is a company, club, or agency that runs tours.</p>
+<ol>
+<li>Create an organization. You become its owner.</li>
+<li>Invite people who already have WeAreHere accounts.</li>
+<li>The invitee accepts the invitation.</li>
+<li>Owners and admins can update the organization and manage members.</li>
+</ol>
+<p>A platform admin may later mark the organization as verified. Verification is a platform review, not something you toggle yourself.</p>
+<h2 id="5-plans-and-subscriptions">5. Plans and subscriptions</h2>
+<p>Leaders and organizations need an active plan before they can publish tours within plan limits.</p>
+<ol>
+<li>Browse active plans. Seeded examples are Leader Starter and Organization Standard.</li>
+<li>Start a subscription as a tour leader, or as an organization if you manage one.</li>
+<li>If the plan price is zero, the subscription activates immediately.</li>
+<li>If the plan is paid, complete checkout. Paid upgrades and renewals also need checkout.</li>
+<li>You can cancel immediately or at the end of the period.</li>
+</ol>
+<p>Plan limits live on the plan itself, for example maximum published tours and maximum group size. Voice, video, and PTT can also be plan features.</p>
+<h2 id="6-create-and-publish-a-tour">6. Create and publish a tour</h2>
+<p>Leaders create tours they own. Organization owners and admins create tours owned by the organization.</p>
+<ol>
+<li>Choose a category, such as Hiking, Cultural, or Adventure.</li>
+<li>Add title, summary, description, time zone, duration, difficulty, price, and capacity.</li>
+<li>Set the meeting point with coordinates and an address.</li>
+<li>Add ordered stops and one or more schedules.</li>
+<li>Save the tour as a draft.</li>
+<li>Publish it when the details are ready.</li>
+</ol>
+<p>Public discovery shows <strong>published</strong> tours only. You can search by category, text, date, and price.</p>
+<p>Edits after publication are limited so active bookings stay valid. You can archive a tour that has no active bookings. Platform admins can suspend a tour, which hides it from discovery.</p>
+<blockquote class="callout warning"><p><strong>Warning:</strong> Maps currently use sandbox geocoding. Live Neshan, Balad, Mapbox, and Google credentials are not configured.</p></blockquote>
+<h2 id="7-groups-and-departures">7. Groups and departures</h2>
+<p>A group is one departure: a date, a capacity, and the people who will travel together.</p>
+<ol>
+<li>Create a group on a tour you manage.</li>
+<li>Open the group so travelers can book.</li>
+<li>Assign a primary leader and optional co-leaders.</li>
+<li>When the trip begins, start operations. When it finishes, end operations.</li>
+</ol>
+<p>Private group details and member lists are visible only to leaders, members, and people who manage the tour.</p>
+<h2 id="8-book-a-tour-and-pay">8. Book a tour and pay</h2>
+<ol>
+<li>Choose a published tour and an open group.</li>
+<li>Reserve seats for yourself and any companions. Capacity is checked atomically, so the group cannot be overbooked.</li>
+<li>If the tour is free, the booking is confirmed immediately.</li>
+<li>If the tour is paid, start checkout and complete payment.</li>
+<li>You can cancel a booking. Seats are released. A captured payment can be refunded.</li>
+</ol>
+<blockquote class="callout note"><p><strong>Note:</strong> Payments currently use sandbox adapters, not live Zarinpal, IDPay, or Stripe. Unpaid reservations stay held until they are canceled. Automatic expiry of unpaid bookings is not implemented yet.</p></blockquote>
+<h2 id="9-live-location-and-privacy">9. Live location and privacy</h2>
+<p>Location sharing is <strong>off until you turn it on</strong>.</p>
+<ol>
+<li>Join the tour group.</li>
+<li>Grant location consent for <strong>that group only</strong>.</li>
+<li>Pause sharing if you need a break. Resume when you are ready.</li>
+<li>Revoke consent to stop sharing.</li>
+</ol>
+<p>The platform accepts live points only while the leader has started operations and the trip is inside its time window. Other groups cannot see your location. You can review and delete your own location history. Old history is removed by the retention policy.</p>
+<blockquote class="callout tip"><p><strong>Tip:</strong> Leaders see consented members on the group map, plus the meeting point, stops, and checkpoints. If you never grant consent, you can still travel with the group; you simply do not appear as a live point.</p></blockquote>
+<h2 id="10-check-ins-and-checkpoints">10. Check-ins and checkpoints</h2>
+<p>Leaders add checkpoints, or create them from tour stops.</p>
+<ol>
+<li>When you reach a checkpoint, check in manually or by proximity.</li>
+<li>Leaders review attendance for the group.</li>
+<li>Leaders can set a geofence or route-deviation rule and acknowledge alerts.</li>
+</ol>
+<p>Default checkpoint radius is configurable by operators. Proximity check-in uses your shared location, so consent and an open tour window still apply.</p>
+<h2 id="11-group-chat-and-direct-messages">11. Group chat and direct messages</h2>
+<ol>
+<li>Open the group conversation for a tour group you belong to.</li>
+<li>Send a text message. Each send uses a client message id so a retry does not create a duplicate.</li>
+<li>Mark messages delivered or read.</li>
+<li>Start a direct conversation only with someone who shares an active tour group or organization with you.</li>
+</ol>
+<p>Attachments are accepted as HTTPS URL, type, size, and checksum metadata. If you reconnect, catch-up loads messages you missed.</p>
+<h2 id="12-voice-video-and-push-to-talk">12. Voice, video, and push-to-talk</h2>
+<ol>
+<li>A group member starts a voice, video, or PTT session.</li>
+<li>Members request a join token after membership is checked.</li>
+<li>In PTT, one person holds the floor. Release it when you finish. A leader can force-release.</li>
+<li>Leaders and tour managers can end the session.</li>
+</ol>
+<blockquote class="callout note"><p><strong>Note:</strong> Local and test environments can issue tokens without a live media server. Live LiveKit/TURN service and real-device calling are not verified yet.</p></blockquote>
+<h2 id="13-driver-mode">13. Driver Mode</h2>
+<p>If you are driving during a trip:</p>
+<ol>
+<li>Turn on Driver Mode for the current group.</li>
+<li>Typed chat and video publishing are blocked.</li>
+<li>Preset statuses remain available: arriving soon, stopping now, need assistance, all clear.</li>
+<li>PTT remains available.</li>
+<li>Turn Driver Mode off when you are no longer driving.</li>
+</ol>
+<p>Leaders can see who currently has Driver Mode enabled.</p>
+<h2 id="14-memories-and-albums">14. Memories and albums</h2>
+<ol>
+<li>Upload a photo or other allowed media. Files are private by default.</li>
+<li>Add the ready file to the group album, with an optional caption.</li>
+<li>Group memories wait for leader approval.</li>
+<li>If you want a memory to appear publicly, grant public-sharing consent <strong>and</strong> wait for approval.</li>
+<li>Revoke consent at any time. Public visibility ends immediately.</li>
+<li>People who can see a memory can comment, like, or unlike it.</li>
+</ol>
+<p>Download links are short-lived and issued only after authorization.</p>
+<h2 id="15-reviews">15. Reviews</h2>
+<ol>
+<li>Complete a confirmed booking on a finished group.</li>
+<li>Leave a rating from 1 to 5, with a short title if you want, and a review of at least 8 characters.</li>
+<li>Published tours show visible reviews and a rating summary.</li>
+</ol>
+<p>You cannot review a tour you did not actually book and complete.</p>
+<h2 id="16-complaints">16. Complaints</h2>
+<ol>
+<li>File a complaint about a tour, group, leader, organization, memory, comment, or review.</li>
+<li>Choose a category: safety, harassment, fraud, content, privacy, or other.</li>
+<li>Describe what happened. You may attach evidence media.</li>
+<li>Track the complaint from your own list. Moderators move it through review, then resolve or dismiss it.</li>
+</ol>
+<p>Use complaints for platform issues. For immediate danger, contact local emergency services first.</p>
+<h2 id="17-faq">17. FAQ</h2>
+<p><strong>Is there an app I can install today?</strong>  </p>
+<p>No. The mobile app is still in development.</p>
+<p><strong>Why is my new account pending?</strong>  </p>
+<p>Email or phone is not verified yet.</p>
+<p><strong>Why can’t I publish a tour?</strong>  </p>
+<p>You need the tour-leader role or organization manager rights, plus an active plan with remaining published-tour capacity.</p>
+<p><strong>Why can’t others see my live location?</strong>  </p>
+<p>Sharing stays off until you grant consent for that group, and only during an active tour window.</p>
+<p><strong>Why is my photo not public?</strong>  </p>
+<p>Group memories need approval. Public listing also needs your consent.</p>
+<p><strong>Can I pay with a real Iranian or international gateway today?</strong>  </p>
+<p>Not yet. Checkout uses sandbox adapters.</p>
+<h2 id="18-glossary">18. Glossary</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr></thead><tbody>
+<tr>
+<td>Tour</td>
+<td>The trip listing travelers discover</td>
+</tr>
+<tr>
+<td>Group / departure</td>
+<td>One dated run of a tour</td>
+</tr>
+<tr>
+<td>Booking</td>
+<td>Your reserved or confirmed seats</td>
+</tr>
+<tr>
+<td>Consent</td>
+<td>Your explicit yes, used for location and public memories</td>
+</tr>
+<tr>
+<td>Checkpoint</td>
+<td>A place where attendance can be recorded</td>
+</tr>
+<tr>
+<td>PTT</td>
+<td>Push-to-talk: hold the floor, speak, then release</td>
+</tr>
+<tr>
+<td>Driver Mode</td>
+<td>Safer in-trip mode that blocks typing and video</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>A photo or media item in a group album</td>
+</tr>
+</tbody></table></div>
+<h2 id="appendix-api-endpoints-for-integrators">Appendix. API endpoints for integrators</h2>
+<p>Base path: <code dir="ltr">/api/v1</code>. Authenticated calls send <code dir="ltr">Authorization: Bearer &lt;accessToken&gt;</code>. Full schemas are in Swagger at <code dir="ltr">/docs</code>.</p>
+<div class="table-wrap"><table><thead><tr>
+<th>Task</th>
+<th>Method and path</th>
+</tr></thead><tbody>
+<tr>
+<td>Register / login / refresh</td>
+<td><code dir="ltr">POST /auth/register</code>, <code dir="ltr">POST /auth/login</code>, <code dir="ltr">POST /auth/refresh</code></td>
+</tr>
+<tr>
+<td>Verify</td>
+<td><code dir="ltr">POST /auth/verify/request</code>, <code dir="ltr">POST /auth/verify/confirm</code></td>
+</tr>
+<tr>
+<td>Profile</td>
+<td><code dir="ltr">GET/PATCH /users/me</code></td>
+</tr>
+<tr>
+<td>Organizations</td>
+<td><code dir="ltr">POST/GET /organizations</code>, <code dir="ltr">POST /organizations/:id/members</code></td>
+</tr>
+<tr>
+<td>Plans</td>
+<td><code dir="ltr">GET /plans</code></td>
+</tr>
+<tr>
+<td>Subscriptions</td>
+<td><code dir="ltr">POST /subscriptions</code>, <code dir="ltr">GET /subscriptions/:id/entitlements</code></td>
+</tr>
+<tr>
+<td>Discover tours</td>
+<td><code dir="ltr">GET /tours</code>, <code dir="ltr">GET /tours/:tourId</code></td>
+</tr>
+<tr>
+<td>Manage tours</td>
+<td><code dir="ltr">POST /tours</code>, <code dir="ltr">POST /tours/:tourId/publish</code></td>
+</tr>
+<tr>
+<td>Groups</td>
+<td><code dir="ltr">POST /tours/:tourId/groups</code>, <code dir="ltr">POST /tour-groups/:groupId/operations/start</code></td>
+</tr>
+<tr>
+<td>Book</td>
+<td><code dir="ltr">POST /tour-groups/:groupId/bookings</code>, <code dir="ltr">POST /bookings/:bookingId/checkout</code></td>
+</tr>
+<tr>
+<td>Location consent</td>
+<td><code dir="ltr">POST /tour-groups/:groupId/location-consent/grant</code></td>
+</tr>
+<tr>
+<td>Check in</td>
+<td><code dir="ltr">POST /tour-groups/:groupId/checkpoints/:checkpointId/checkins</code></td>
+</tr>
+<tr>
+<td>Chat</td>
+<td><code dir="ltr">POST /tour-groups/:groupId/chat</code>, <code dir="ltr">POST /chat/direct</code></td>
+</tr>
+<tr>
+<td>Calls / PTT</td>
+<td><code dir="ltr">POST /tour-groups/:groupId/calls</code>, <code dir="ltr">POST .../ptt/acquire</code></td>
+</tr>
+<tr>
+<td>Driver Mode</td>
+<td><code dir="ltr">POST /tour-groups/:groupId/driver-mode/enable</code></td>
+</tr>
+<tr>
+<td>Memories</td>
+<td><code dir="ltr">POST /media/uploads</code>, <code dir="ltr">POST /tour-groups/:groupId/memories</code></td>
+</tr>
+<tr>
+<td>Reviews</td>
+<td><code dir="ltr">POST /bookings/:bookingId/review</code></td>
+</tr>
+<tr>
+<td>Complaints</td>
+<td><code dir="ltr">POST /complaints</code></td>
+</tr>
+</tbody></table></div>
+<p>Realtime location uses Socket.IO namespace <code dir="ltr">/location</code>. Realtime chat uses <code dir="ltr">/chat</code>.</p>
+    </main>
+  </body>
+</html>

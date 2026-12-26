@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WeAreHere administrator guide · WeAreHere</title>
+    <link rel="stylesheet" href="../manual.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="../index.html">WeAreHere</a>
+      <nav class="langs"><a href="../en/admin-guide.html" aria-current="page">English</a><a href="../fa/admin-guide.html">فارسی</a><a href="../ar/admin-guide.html">العربية</a></nav>
+      <nav class="guides">
+          <a href="./admin-guide.html" aria-current="page">Admin guide</a>
+          <a href="./user-guide.html">User guide</a>
+        </nav>
+    </header>
+    <main>
+      <h1 id="wearehere-administrator-guide">WeAreHere administrator guide</h1>
+<p>This guide is for <strong>platform administrators</strong>, <strong>support agents</strong>, and <strong>organization owners or admins</strong>. It explains the work you do on WeAreHere: who can sign in, how accounts and organizations are managed, and how tours, money, live trips, and moderation fit together.</p>
+<p>The current administration console is a compact Vue shell. A fuller admin panel is in progress. This guide is organized by <strong>task and data area</strong>, so the steps stay useful when screens change. Screenshots of the current shell are collected in <a href="#appendix-a-current-console-screenshots">Appendix A</a> and will be refreshed later.</p>
+<blockquote class="callout note"><p><strong>Note:</strong> There is no traveler or tour-leader mobile/web app yet. End users reach platform features through the API. Day-to-day traveler tasks are described in the <a href="./user-guide.html">user guide</a>.</p></blockquote>
+<h2 id="contents">Contents</h2>
+<ol>
+<li><a href="#1-before-you-begin">Before you begin</a></li>
+<li><a href="#2-sign-in-and-access">Sign in and access</a></li>
+<li><a href="#3-how-administration-is-organized">How administration is organized</a></li>
+<li><a href="#4-dashboard">Dashboard</a></li>
+<li><a href="#5-users-and-access">Users and access</a></li>
+<li><a href="#6-organizations">Organizations</a></li>
+<li><a href="#7-tours-and-catalog">Tours and catalog</a></li>
+<li><a href="#8-bookings-and-groups">Bookings and groups</a></li>
+<li><a href="#9-finance">Finance</a></li>
+<li><a href="#10-live-operations">Live operations</a></li>
+<li><a href="#11-communication">Communication</a></li>
+<li><a href="#12-content-and-moderation">Content and moderation</a></li>
+<li><a href="#13-support-notes">Support notes</a></li>
+<li><a href="#14-audit-log">Audit log</a></li>
+<li><a href="#15-operators-start-back-up-restore">Operators: start, back up, restore</a></li>
+<li><a href="#16-troubleshooting-and-faq">Troubleshooting and FAQ</a></li>
+<li><a href="#17-glossary">Glossary</a></li>
+<li><a href="#appendix-a-current-console-screenshots">Appendix A. Current console screenshots</a></li>
+</ol>
+<h2 id="1-before-you-begin">1. Before you begin</h2>
+<p>You need:</p>
+<ul>
+<li>A WeAreHere account that is allowed into the admin console</li>
+<li>The admin console URL (locally: <code dir="ltr">http://localhost:5173</code>)</li>
+<li>The API URL (locally: <code dir="ltr">http://localhost:3000</code>, with Swagger at <code dir="ltr">/docs</code>)</li>
+</ul>
+<p>Local seed data creates <code dir="ltr">admin@wearehere.local</code> outside production. The password comes from <code dir="ltr">SEED_ADMIN_PASSWORD</code>, or from the local default in <code dir="ltr">apps/api/prisma/seed.ts</code> when that variable is unset. <strong>Change that password before anyone else can reach the environment.</strong> This manual does not print the default password.</p>
+<blockquote class="callout warning"><p><strong>Warning:</strong> Never paste live secrets, JWT values, or payment callback secrets into tickets or screenshots.</p></blockquote>
+<h2 id="2-sign-in-and-access">2. Sign in and access</h2>
+<ol>
+<li>Open the admin console.</li>
+<li>Enter the operator email and password.</li>
+<li>Choose <strong>Sign in</strong>.</li>
+<li>If the account is a platform admin, support agent, or organization owner/admin, the console loads. Other accounts are refused.</li>
+</ol>
+<p>The console stores a short-lived access token and refreshes it automatically. <strong>Sign out</strong> ends the current session.</p>
+<p>Who can open the console:</p>
+<div class="table-wrap"><table><thead><tr>
+<th>Role</th>
+<th>What they can see</th>
+</tr></thead><tbody>
+<tr>
+<td><code dir="ltr">PLATFORM_ADMIN</code></td>
+<td>The whole platform</td>
+</tr>
+<tr>
+<td><code dir="ltr">SUPPORT_AGENT</code></td>
+<td>Platform dashboards, complaints, memories, and audit logs; not user-role administration</td>
+</tr>
+<tr>
+<td>Organization <code dir="ltr">OWNER</code> or <code dir="ltr">ADMIN</code></td>
+<td>Only the organizations they manage</td>
+</tr>
+<tr>
+<td>Traveler or ordinary member</td>
+<td>No admin console access</td>
+</tr>
+</tbody></table></div>
+<blockquote class="callout tip"><p><strong>Tip:</strong> If sign-in succeeds on the API but the console returns you to the login page, the account is authenticated but is not an admin operator.</p></blockquote>
+<h2 id="3-how-administration-is-organized">3. How administration is organized</h2>
+<p>WeAreHere separates <strong>global roles</strong> from <strong>organization membership</strong>.</p>
+<ul>
+<li>Global roles include <code dir="ltr">TOURIST</code>, <code dir="ltr">TOUR_LEADER</code>, <code dir="ltr">PLATFORM_ADMIN</code>, and <code dir="ltr">SUPPORT_AGENT</code>.</li>
+<li>Organization roles are <code dir="ltr">OWNER</code>, <code dir="ltr">ADMIN</code>, and <code dir="ltr">MEMBER</code>.</li>
+<li>A platform admin can act across tenants. An organization admin can act only inside that organization. Cross-organization reads and writes return <code dir="ltr">403</code>.</li>
+</ul>
+<p>Sensitive admin actions require a short <strong>reason</strong>. Those reasons are stored with the audit record.</p>
+<h2 id="4-dashboard">4. Dashboard</h2>
+<p>The dashboard is a health and workload snapshot, not a full reporting suite.</p>
+<p>Platform operators see counts such as:</p>
+<ul>
+<li>API health</li>
+<li>Active users</li>
+<li>Organizations</li>
+<li>Published tours</li>
+<li>Open complaints</li>
+<li>Memories waiting for approval</li>
+<li>Succeeded payment totals, in minor currency units</li>
+</ul>
+<p>Organization operators see the same idea, limited to their organization.</p>
+<p>Use the dashboard to decide where to go next: a spike in open complaints, pending memories, or unpublished catalog work.</p>
+<h2 id="5-users-and-access">5. Users and access</h2>
+<h3 id="find-an-account">Find an account</h3>
+<ol>
+<li>Open the users area (platform admins only).</li>
+<li>Search by email or display name.</li>
+<li>Filter by status: <code dir="ltr">ACTIVE</code>, <code dir="ltr">SUSPENDED</code>, or <code dir="ltr">PENDING_VERIFICATION</code>.</li>
+</ol>
+<p>New registrations start as <code dir="ltr">PENDING_VERIFICATION</code> until email or phone is confirmed. Verification currently uses a mock delivery adapter. No live email or SMS provider is connected.</p>
+<h3 id="suspend-or-reactivate">Suspend or reactivate</h3>
+<ol>
+<li>Open the user.</li>
+<li>Suspend the account and record a reason. Active sessions are revoked.</li>
+<li>Reactivate later if the person should return.</li>
+</ol>
+<blockquote class="callout warning"><p><strong>Warning:</strong> Suspending a platform admin is a high-impact action. Keep at least one reachable platform admin.</p></blockquote>
+<h3 id="assign-or-remove-global-roles">Assign or remove global roles</h3>
+<p>Role changes are available to platform admins through the admin API (<code dir="ltr">POST /api/v1/admin/users/:userId/roles</code> and <code dir="ltr">DELETE /api/v1/admin/users/:userId/roles/:role</code>). The current console lists roles but does not yet offer a role editor.</p>
+<p>Guards you should expect:</p>
+<ul>
+<li>You cannot demote yourself out of the last platform-admin seat.</li>
+<li>Last-admin and self-demotion checks reject unsafe role removals.</li>
+</ul>
+<p>Give <code dir="ltr">TOUR_LEADER</code> when a person should publish leader-owned tours. Organization tour management comes from organization <code dir="ltr">OWNER</code>/<code dir="ltr">ADMIN</code> membership, not from that global role alone.</p>
+<h2 id="6-organizations">6. Organizations</h2>
+<p>Organizations are tour operators, clubs, or agencies. Creating an organization makes the creator its <code dir="ltr">OWNER</code>.</p>
+<h3 id="platform-review">Platform review</h3>
+<ol>
+<li>List organizations.</li>
+<li>Check whether each one is verified.</li>
+<li><strong>Verify</strong> after you have reviewed the operator. Verification is platform-admin only.</li>
+<li><strong>Suspend</strong> an organization that should stop operating. <strong>Reactivate</strong> it when the issue is closed.</li>
+</ol>
+<p>Organization admins can inspect their own organization, members, tours, subscriptions, complaints, memories, and audit trail. They cannot verify or suspend the organization itself.</p>
+<h3 id="membership">Membership</h3>
+<p>Owners and admins invite existing users by user id, email, or phone, then the invitee accepts. Membership is separate from global roles.</p>
+<h2 id="7-tours-and-catalog">7. Tours and catalog</h2>
+<p>A tour is the published product: title, category, meeting point, stops, price, and schedules. A <strong>tour group</strong> is one departure of that tour.</p>
+<p>Tour statuses:</p>
+<div class="table-wrap"><table><thead><tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr></thead><tbody>
+<tr>
+<td><code dir="ltr">DRAFT</code></td>
+<td>Not public</td>
+</tr>
+<tr>
+<td><code dir="ltr">PUBLISHED</code></td>
+<td>Visible in public discovery</td>
+</tr>
+<tr>
+<td><code dir="ltr">SUSPENDED</code></td>
+<td>Hidden from public discovery</td>
+</tr>
+<tr>
+<td><code dir="ltr">ARCHIVED</code></td>
+<td>Closed</td>
+</tr>
+</tbody></table></div>
+<h3 id="what-admins-can-do">What admins can do</h3>
+<ol>
+<li>List tours for the platform or for one organization.</li>
+<li><strong>Suspend</strong> a tour so travelers can no longer find it. Record a reason.</li>
+<li><strong>Force-archive</strong> a tour, including a tour that still has active bookings. Ordinary leader archive is blocked while bookings are active.</li>
+<li>Reactivate a suspended tour through the admin API when it should return to its previous public state.</li>
+</ol>
+<p>Leaders and organization managers create, edit, publish, and archive their own tours. Publishing checks plan entitlements such as <code dir="ltr">max_published_tours</code>.</p>
+<blockquote class="callout tip"><p><strong>Tip:</strong> Seeded categories are Hiking, Cultural, and Adventure. Platform admins can add categories through the API.</p></blockquote>
+<h2 id="8-bookings-and-groups">8. Bookings and groups</h2>
+<p>Travelers reserve seats on an <strong>open</strong> tour group. Capacity is enforced in the database, so two simultaneous bookings cannot overbook the same departure.</p>
+<p>Booking statuses you will see in support work:</p>
+<div class="table-wrap"><table><thead><tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr></thead><tbody>
+<tr>
+<td><code dir="ltr">RESERVED</code></td>
+<td>Seats held; paid checkout still needed</td>
+</tr>
+<tr>
+<td><code dir="ltr">CONFIRMED</code></td>
+<td>Free booking, or paid booking after successful payment</td>
+</tr>
+<tr>
+<td><code dir="ltr">CANCELED</code></td>
+<td>Seats released; paid captures can be refunded</td>
+</tr>
+</tbody></table></div>
+<p>Unpaid reservations stay reserved until someone cancels them. An automatic unpaid-booking expiry worker is <strong>not implemented</strong>.</p>
+<p>The current admin console does not include a dedicated bookings browser. Use dashboard booking counts, support notes, and the API (<code dir="ltr">GET /api/v1/admin/support</code> and booking endpoints) when you investigate a reservation.</p>
+<p>Group operations (start, end, leaders, members) belong to the tour leader. Admins intervene through tour suspension, complaints, and audit review.</p>
+<h2 id="9-finance">9. Finance</h2>
+<p>Money is stored as integer <strong>minor units</strong>. For Iranian rial amounts in this MVP, <code dir="ltr">1500000</code> means 1,500,000 IRR.</p>
+<h3 id="plans-and-subscriptions">Plans and subscriptions</h3>
+<ul>
+<li>Public plans are listed at <code dir="ltr">GET /api/v1/plans</code>.</li>
+<li>Seeded baseline plans are <code dir="ltr">leader-starter</code> and <code dir="ltr">org-standard</code>. Both are currently priced at <code dir="ltr">0</code>.</li>
+<li>Tour leaders and organization managers create subscriptions. A free plan activates immediately. A paid plan stays <code dir="ltr">PENDING</code> until checkout succeeds.</li>
+<li>Platform admins can create or update plans and dynamic features through the API. The current console shows a subscriptions overview; it does not yet include a plan editor.</li>
+</ul>
+<h3 id="payments-ledger-and-payouts">Payments, ledger, and payouts</h3>
+<ul>
+<li>Checkout uses sandbox adapters <code dir="ltr">MOCK_IR</code> and <code dir="ltr">MOCK_INTL</code>. Live Zarinpal, IDPay, and Stripe are <strong>not configured</strong>.</li>
+<li>Successful payments post double-entry ledger journals. Journals are immutable after finalization.</li>
+<li>Leaders can read balances and request payouts after the hold window. Platform admins review payouts through <code dir="ltr">/api/v1/admin/payouts</code>.</li>
+<li>The dashboard shows succeeded payment totals. Detailed payment and ledger lists are API-only in the current console: <code dir="ltr">GET /api/v1/admin/payments</code> and <code dir="ltr">GET /api/v1/admin/ledger</code>.</li>
+</ul>
+<blockquote class="callout warning"><p><strong>Warning:</strong> Production boot currently refuses mock payment and map adapters, and live adapters are not implemented. Do not treat this release candidate as production-ready. See <code dir="ltr">KNOWN_ISSUES.md</code>.</p></blockquote>
+<h2 id="10-live-operations">10. Live operations</h2>
+<p>Live location is <strong>off by default</strong>. Each participant grants, pauses, resumes, or revokes consent for one tour group.</p>
+<p>Tracking is accepted only while the group is <code dir="ltr">IN_PROGRESS</code> and inside the tour window. Leaders start and end operations explicitly. Ending the group stops tracking.</p>
+<p>Leaders can also:</p>
+<ul>
+<li>Create checkpoints, including from tour stops</li>
+<li>Review attendance</li>
+<li>Set geofence or route-deviation rules</li>
+<li>Acknowledge location alerts</li>
+</ul>
+<p>Users can delete their own location history. Expired history is removed by the retention policy. Coordinates are redacted from logs.</p>
+<p>Admins usually do not run a live trip. You step in when a complaint, privacy request, or suspended tour needs investigation. Location purge for expired history is a platform-admin API action: <code dir="ltr">POST /api/v1/admin/locations/purge-expired</code>.</p>
+<p>Live Neshan, Balad, Mapbox, and Google map credentials are not configured. Local maps use sandbox adapters.</p>
+<h2 id="11-communication">11. Communication</h2>
+<p>Group chat belongs to a tour group. Direct chat is allowed only when two people share an active tour group or organization.</p>
+<p>Voice, video, and push-to-talk (PTT) sessions are created per group. PTT allows one speaker at a time. Leaders can force-release the floor.</p>
+<p><strong>Driver Mode</strong> blocks typed chat and video publishing. Preset statuses and PTT stay available.</p>
+<p>Live LiveKit and TURN servers are not required for local API checks. Production refuses the mock RTC adapter. Real-device call quality is not verified because the mobile app is still a placeholder.</p>
+<p>The admin console does not include a chat or call monitor. Use complaints, support notes, and audit records when a communication incident is reported.</p>
+<h2 id="12-content-and-moderation">12. Content and moderation</h2>
+<h3 id="memories">Memories</h3>
+<ol>
+<li>A participant uploads private media and adds it to the group album.</li>
+<li>Group memories start as <code dir="ltr">PENDING</code> approval.</li>
+<li>A leader, or a platform operator, approves, rejects, or hides the memory.</li>
+<li>Public listing also requires the owner’s public-sharing consent. Revoking consent hides the memory immediately.</li>
+</ol>
+<p>The current console moderation page lists open complaints and pending memories, with Approve/Reject on memories.</p>
+<h3 id="complaints">Complaints</h3>
+<p>Anyone signed in can file a complaint against a tour, group, leader, organization, memory, comment, or review. Categories include safety, harassment, fraud, content, privacy, and other.</p>
+<p>Lifecycle:</p>
+<ol>
+<li><code dir="ltr">OPEN</code></li>
+<li><code dir="ltr">UNDER_REVIEW</code></li>
+<li><code dir="ltr">RESOLVED</code> or <code dir="ltr">DISMISSED</code></li>
+</ol>
+<p>Platform moderators move complaints through that lifecycle with the complaints API (<code dir="ltr">/api/v1/admin/complaints/:id/review</code>, <code dir="ltr">.../resolve</code>, <code dir="ltr">.../dismiss</code>). The current console lists open complaints; it does not yet include review/resolve buttons. Every moderation action is immutable and audited.</p>
+<h2 id="13-support-notes">13. Support notes</h2>
+<p>Support notes are internal comments on a user, organization, booking, complaint, or tour. They are not visible to travelers.</p>
+<ul>
+<li>Platform: <code dir="ltr">GET/POST /api/v1/admin/support/notes</code></li>
+<li>Organization: <code dir="ltr">GET/POST /api/v1/admin/orgs/:organizationId/support/notes</code></li>
+</ul>
+<p>The current console has no support-notes screen. Use the API or Swagger until the fuller admin panel lands.</p>
+<p>Write notes that another operator can act on: what you checked, who you contacted, and what remains open.</p>
+<h2 id="14-audit-log">14. Audit log</h2>
+<p>Administrative mutations write <code dir="ltr">audit_logs</code>. Typical actions include login, role changes, organization verification, tour suspension, payment callbacks, and support notes.</p>
+<ol>
+<li>Open the audit log.</li>
+<li>Filter by action name when you know it, for example <code dir="ltr">TOUR_SUSPENDED</code>.</li>
+<li>Match the resource type and id to the user, tour, or complaint you are investigating.</li>
+</ol>
+<p>Organization admins see only their organization’s audit trail. Platform readers see the platform log.</p>
+<h2 id="15-operators-start-back-up-restore">15. Operators: start, back up, restore</h2>
+<h3 id="start-a-local-stack">Start a local stack</h3>
+<pre dir="ltr"><code>corepack enable
+pnpm install
+cp .env.example .env
+# set DATABASE_URL and REDIS_URL as in the root README
+docker compose up -d
+pnpm prisma:generate
+pnpm db:migrate:deploy
+pnpm db:seed
+pnpm --filter @wearehere/contracts build
+pnpm --filter @wearehere/api dev
+pnpm --filter @wearehere/admin dev</code></pre>
+<ul>
+<li>API: <code dir="ltr">http://localhost:3000</code></li>
+<li>Admin: <code dir="ltr">http://localhost:5173</code></li>
+<li>Swagger: <code dir="ltr">http://localhost:3000/docs</code></li>
+</ul>
+<p>Build <code dir="ltr">@wearehere/contracts</code> before the API if the Nest watcher cannot resolve that package.</p>
+<h3 id="back-up-and-restore">Back up and restore</h3>
+<p>PostgreSQL is the source of truth. Follow <a href="../../operations/BACKUP_AND_RESTORE.html"><code dir="ltr">docs/operations/BACKUP_AND_RESTORE.md</code></a>.</p>
+<pre dir="ltr"><code>BACKUP_FORMAT=custom ./infra/scripts/backup-postgres.sh
+TARGET_DB=wearehere_restore_verify ./infra/scripts/restore-postgres.sh infra/backups/&lt;dump-file&gt;
+./infra/scripts/verify-backup-restore.sh</code></pre>
+<p>Restore refuses to overwrite the source database unless <code dir="ltr">ALLOW_DESTRUCTIVE_RESTORE=true</code>. Deployment notes are in <a href="../../operations/DEPLOYMENT.html"><code dir="ltr">docs/operations/DEPLOYMENT.md</code></a>.</p>
+<h2 id="16-troubleshooting-and-faq">16. Troubleshooting and FAQ</h2>
+<p><strong>I cannot sign in.</strong>  </p>
+<p>Check email, password, and account status. Suspended users cannot keep a session. Too many attempts return HTTP <code dir="ltr">429</code>.</p>
+<p><strong>Sign-in works, then the console sends me back to login.</strong>  </p>
+<p>The account is not a platform admin, support agent, or organization owner/admin.</p>
+<p><strong>The users page is missing.</strong>  </p>
+<p>Only <code dir="ltr">PLATFORM_ADMIN</code> can list users. Organization admins do not get that page.</p>
+<p><strong>A published tour disappeared from discovery.</strong>  </p>
+<p>Check whether an admin suspended it. Suspended tours stay hidden until they are reactivated.</p>
+<p><strong>A traveler paid, but the booking is still reserved.</strong>  </p>
+<p>Confirm the sandbox callback was accepted. Live payment providers are not connected.</p>
+<p><strong>Verification codes never arrive by email or SMS.</strong>  </p>
+<p>Expected in this MVP. Delivery is mocked. In local development, enable <code dir="ltr">VERIFICATION_MOCK_OUTBOX_ENABLED</code> and read <code dir="ltr">GET /api/v1/auth/verify/mock-outbox</code>.</p>
+<p><strong>Where do I change plans or write support notes?</strong>  </p>
+<p>Those actions exist on the API. The current console does not expose every admin endpoint.</p>
+<p><strong>Can I run this in production today?</strong>  </p>
+<p>No. See <code dir="ltr">KNOWN_ISSUES.md</code> and <code dir="ltr">RELEASE_NOTES.md</code>. Live payment, map, RTC, and storage adapters are required, and production refuses the mock adapters.</p>
+<h2 id="17-glossary">17. Glossary</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr></thead><tbody>
+<tr>
+<td>Platform admin</td>
+<td>Global operator with <code dir="ltr">PLATFORM_ADMIN</code></td>
+</tr>
+<tr>
+<td>Organization</td>
+<td>Tenant that can own tours and members</td>
+</tr>
+<tr>
+<td>Tour</td>
+<td>Catalog product with price, route, and schedules</td>
+</tr>
+<tr>
+<td>Tour group</td>
+<td>One departure of a tour</td>
+</tr>
+<tr>
+<td>Entitlement</td>
+<td>Plan limit or feature, such as maximum published tours</td>
+</tr>
+<tr>
+<td>Minor units</td>
+<td>Integer money amount; never a floating-point value</td>
+</tr>
+<tr>
+<td>Consent</td>
+<td>Explicit permission, used for live location and public memories</td>
+</tr>
+<tr>
+<td>Audit log</td>
+<td>Immutable record of sensitive actions</td>
+</tr>
+</tbody></table></div>
+<h2 id="appendix-a-current-console-screenshots">Appendix A. Current console screenshots</h2>
+<p>These images show the <strong>current</strong> Vue admin shell with local demo data. They are a convenience, not the source of truth for the next admin panel. Recapture them with <code dir="ltr">node scripts/capture-admin-screenshots.mjs</code> after the stack is running. Passwords are not shown.</p>
+<p><strong>Sign-in</strong></p>
+<p><img src="../images/admin-login.png" alt="Admin sign-in screen" /></p>
+<p><strong>Dashboard</strong></p>
+<p><img src="../images/admin-dashboard.png" alt="Operational dashboard" /></p>
+<p><strong>Users</strong></p>
+<p><img src="../images/admin-users.png" alt="Users list" /></p>
+<p><strong>Organizations</strong></p>
+<p><img src="../images/admin-organizations.png" alt="Organizations list" /></p>
+<p><strong>Tours</strong></p>
+<p><img src="../images/admin-tours.png" alt="Tours list" /></p>
+<p><strong>Subscriptions</strong></p>
+<p><img src="../images/admin-subscriptions.png" alt="Subscriptions overview" /></p>
+<p><strong>Complaints and memories</strong></p>
+<p><img src="../images/admin-complaints.png" alt="Moderation queues" /></p>
+<p><strong>Audit log</strong></p>
+<p><img src="../images/admin-audit.png" alt="Audit log" /></p>
+    </main>
+  </body>
+</html>
