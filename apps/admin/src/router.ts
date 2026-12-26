@@ -2,24 +2,28 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { apiRequest } from './api/client';
 import type { AdminMe, UserMe } from './api/types';
 import { getSession, isAuthenticated, setIdentity } from './auth/session';
-import AuditView from './views/AuditView.vue';
-import ComplaintsView from './views/ComplaintsView.vue';
+import { useCatalogStore } from './stores/catalog';
 import DashboardView from './views/DashboardView.vue';
 import LoginView from './views/LoginView.vue';
-import OrganizationsView from './views/OrganizationsView.vue';
-import SubscriptionsView from './views/SubscriptionsView.vue';
-import ToursView from './views/ToursView.vue';
-import UsersView from './views/UsersView.vue';
+import ResourceDetailView from './views/ResourceDetailView.vue';
+import ResourceFormView from './views/ResourceFormView.vue';
+import ResourceListView from './views/ResourceListView.vue';
+import SettingsView from './views/SettingsView.vue';
 
 const routes: RouteRecordRaw[] = [
   { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
   { path: '/', name: 'dashboard', component: DashboardView },
-  { path: '/users', name: 'users', component: UsersView, meta: { platform: true } },
-  { path: '/organizations', name: 'organizations', component: OrganizationsView },
-  { path: '/tours', name: 'tours', component: ToursView },
-  { path: '/subscriptions', name: 'subscriptions', component: SubscriptionsView },
-  { path: '/complaints', name: 'complaints', component: ComplaintsView },
-  { path: '/audit', name: 'audit', component: AuditView },
+  { path: '/settings', name: 'settings', component: SettingsView },
+  { path: '/resources/:resource', name: 'resource-list', component: ResourceListView },
+  { path: '/resources/:resource/new', name: 'resource-create', component: ResourceFormView },
+  { path: '/resources/:resource/:id', name: 'resource-detail', component: ResourceDetailView },
+  { path: '/resources/:resource/:id/edit', name: 'resource-edit', component: ResourceFormView },
+  { path: '/users', redirect: '/resources/users' },
+  { path: '/organizations', redirect: '/resources/organizations' },
+  { path: '/tours', redirect: '/resources/tours' },
+  { path: '/subscriptions', redirect: '/resources/subscriptions' },
+  { path: '/complaints', redirect: '/resources/complaints' },
+  { path: '/audit', redirect: '/resources/audit-logs' },
 ];
 
 export const router = createRouter({
@@ -49,12 +53,12 @@ router.beforeEach(async (to) => {
     if (!ready) {
       return { name: 'login', query: { redirect: to.fullPath } };
     }
+    const catalog = useCatalogStore();
+    if (!catalog.loaded) {
+      await catalog.load();
+    }
   } catch {
     return { name: 'login', query: { redirect: to.fullPath } };
-  }
-
-  if (to.meta.platform && !getSession().admin?.platformAdmin) {
-    return { name: 'dashboard' };
   }
   return true;
 });

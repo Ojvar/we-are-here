@@ -107,6 +107,19 @@ export async function apiRequest<T>(
   return payload as T;
 }
 
+export async function apiDownload(path: string): Promise<Blob> {
+  const headers: Record<string, string> = {};
+  const accessToken = getSession().accessToken;
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`;
+  }
+  const response = await fetch(`${apiBaseUrl()}${path}`, { headers });
+  if (!response.ok) {
+    throw new ApiError(response.status, 'Export failed');
+  }
+  return response.blob();
+}
+
 export async function login(email: string, password: string): Promise<AuthTokens> {
   const tokens = await apiRequest<AuthTokens>('/api/v1/auth/login', {
     method: 'POST',

@@ -1,164 +1,36 @@
-:root {
-  color: #10231c;
-  background: #f4f7f5;
-  font-family:
-    Inter,
-    system-ui,
-    -apple-system,
-    Segoe UI,
-    sans-serif;
-  line-height: 1.5;
+html,
+body,
+#app {
+  min-height: 100%;
 }
 
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-}
-
-.layout {
-  display: grid;
-  grid-template-columns: 240px 1fr;
-  min-height: 100vh;
-}
-
-aside {
-  background: #12352a;
-  color: #f4f7f5;
-  padding: 1.5rem;
-}
-
-aside h1,
-.login h1,
-section h1 {
-  margin: 0 0 1rem;
-}
-
-nav {
-  display: grid;
-  gap: 0.5rem;
-  margin: 1.5rem 0;
-}
-
-nav a {
-  color: #dce8e1;
-  text-decoration: none;
-}
-
-nav a.router-link-active {
-  color: #ffffff;
-  font-weight: 700;
-}
-
-main {
-  padding: 2rem;
-}
-
-.login {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-}
-
-.card,
-.kpi,
-table {
-  background: #ffffff;
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgb(16 35 28 / 8%);
-}
-
-.card {
+.login-card {
   width: min(420px, 92vw);
-  padding: 2rem;
-  display: grid;
-  gap: 0.75rem;
 }
 
-label,
-.filters {
-  display: grid;
-  gap: 0.35rem;
+html[dir='rtl'] body,
+body[dir='rtl'] {
+  direction: rtl;
 }
 
-.filters {
-  grid-template-columns: 1fr 180px auto;
-  margin-bottom: 1rem;
+html[dir='rtl'] .q-layout,
+html[dir='rtl'] .q-page-container,
+html[dir='rtl'] .q-drawer,
+html[dir='rtl'] .q-table,
+html[dir='rtl'] .q-breadcrumbs {
+  direction: rtl;
 }
 
-input,
-select,
-button {
-  font: inherit;
-  padding: 0.55rem 0.7rem;
-  border-radius: 8px;
-  border: 1px solid #c5d5cc;
+html[dir='rtl'] .q-table th,
+html[dir='rtl'] .q-table td {
+  text-align: right;
 }
 
-button {
-  background: #1d6b4f;
-  color: white;
-  border: 0;
-  cursor: pointer;
+html[dir='rtl'] .q-item__section--avatar {
+  padding-left: 16px;
+  padding-right: 0;
 }
 
-button.ghost {
-  background: transparent;
-  border: 1px solid #dce8e1;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 1rem;
-}
-
-.kpi {
-  padding: 1rem;
-  display: grid;
-  gap: 0.35rem;
-}
-
-.kpi.wide {
-  grid-column: 1 / -1;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  text-align: left;
-  padding: 0.7rem;
-  border-bottom: 1px solid #e4eee8;
-}
-
-.eyebrow {
-  margin: 0 0 0.5rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  font-size: 0.75rem;
-}
-
-.error {
-  color: #9b2c2c;
-}
-
-.meta {
-  margin: 0;
-  opacity: 0.8;
-}
-
-@media (max-width: 800px) {
-  .layout {
-    grid-template-columns: 1fr;
-  }
-
-  .filters {
-    grid-template-columns: 1fr;
-  }
+.resource-table .q-table__container {
+  overflow-x: auto;
 }

@@ -177,6 +177,16 @@ Evidence is from the Phase 9 workspace on 2026-12-21. Status values are PASS / P
 | Unpaid booking auto-expiry worker                           | NOT VERIFIED | Not implemented                                                                                                                                                                          |
 | Production deployment                                       | NOT VERIFIED | Explicitly not performed                                                                                                                                                                 |
 
+## Admin console rebuild
+
+- Status: **IN REVIEW**
+- Scope delivered:
+  - Quasar back-office console with grouped navigation, resource tables, detail tabs, forms, bulk actions, CSV export, i18n, and RTL
+  - Generic `/api/v1/admin/resources` list/detail/mutate API covering the platform data model
+  - Role-aware access for platform admins, support agents, and organization admins
+  - Optional `pnpm db:seed:demo` data for local walkthroughs
+- Out of scope: live payment/map/RTC/storage adapters, Flutter app, production deployment
+
 ## Next
 
 Review the Phase 9 release candidate. Do not deploy to production until live adapters, production boot, and the items in `KNOWN_ISSUES.md` are resolved.

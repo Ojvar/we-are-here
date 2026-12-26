@@ -1,11 +1,23 @@
 import { mount } from '@vue/test-utils';
+import { Quasar } from 'quasar';
+import { createPinia } from 'pinia';
 import { describe, expect, it } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import App from './App.vue';
+import { i18n } from './i18n';
 import { setIdentity } from './auth/session';
 import LoginView from './views/LoginView.vue';
+import { useCatalogStore } from './stores/catalog';
 
 const EmptyView = { template: '<p>Dashboard stub</p>' };
+
+function mountApp(router: ReturnType<typeof createRouter>) {
+  return mount(App, {
+    global: {
+      plugins: [router, createPinia(), i18n, [Quasar, {}]],
+    },
+  });
+}
 
 describe('Admin shell', () => {
   it('renders the login view on the public route', async () => {
@@ -16,25 +28,47 @@ describe('Admin shell', () => {
     await router.push('/login');
     await router.isReady();
 
-    const wrapper = mount(App, {
-      global: { plugins: [router] },
-    });
-
-    expect(wrapper.get('h1').text()).toBe('Admin sign in');
+    const wrapper = mountApp(router);
+    expect(wrapper.text()).toContain('Admin sign in');
   });
 
   it('shows the Users link after a platform admin identity is stored', async () => {
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ path: '/', component: EmptyView }],
+      routes: [
+        { path: '/', component: EmptyView },
+        { path: '/settings', component: EmptyView },
+        { path: '/resources/:resource', component: EmptyView },
+      ],
     });
     await router.push('/');
     await router.isReady();
 
+    const pinia = createPinia();
     const wrapper = mount(App, {
-      global: { plugins: [router] },
+      global: { plugins: [router, pinia, i18n, [Quasar, {}]] },
     });
-    expect(wrapper.text()).not.toContain('Users');
+    const catalog = useCatalogStore();
+    catalog.items = [
+      {
+        key: 'users',
+        group: 'users-access',
+        label: 'Users',
+        crud: 'full',
+        canCreate: true,
+        canUpdate: true,
+        canDelete: true,
+        canExport: true,
+        listFields: ['email'],
+        sortable: ['createdAt'],
+        filters: [],
+        createFields: [],
+        updateFields: [],
+        actions: [],
+        related: [],
+      },
+    ];
+    catalog.loaded = true;
 
     setIdentity(
       {
