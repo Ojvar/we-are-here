@@ -2,7 +2,7 @@
 
 This guide is for **platform administrators**, **support agents**, and **organization owners or admins**. It explains the work you do on WeAreHere: who can sign in, how accounts and organizations are managed, and how tours, money, live trips, and moderation fit together.
 
-The current administration console is a compact Vue shell. A fuller admin panel is in progress. This guide is organized by **task and data area**, so the steps stay useful when screens change. Screenshots of the current shell are collected in [Appendix A](#appendix-a-current-console-screenshots) and will be refreshed later.
+The administration console is a Quasar back office with grouped navigation, searchable tables, and English, Persian, and Arabic. This guide is organized by **task and data area**, so the steps stay useful when screens change. Screenshots of the current console are collected in [Appendix A](#appendix-a-current-console-screenshots).
 
 > **Note:** There is no traveler or tour-leader mobile/web app yet. End users reach platform features through the API. Day-to-day traveler tasks are described in the [user guide](./user-guide.md).
 
@@ -347,7 +347,7 @@ No. See `KNOWN_ISSUES.md` and `RELEASE_NOTES.md`. Live payment, map, RTC, and st
 
 ## Appendix A. Current console screenshots
 
-These images show the **current** Vue admin shell with local demo data. They are a convenience, not the source of truth for the next admin panel. Recapture them with `node scripts/capture-admin-screenshots.mjs` after the stack is running. Passwords are not shown.
+These images show the **current** Quasar admin console with local demo data. Recapture them with `node scripts/capture-admin-screenshots.mjs` after the stack is running. Passwords are not shown.
 
 **Sign-in**
 
@@ -380,3 +380,7 @@ These images show the **current** Vue admin shell with local demo data. They are
 **Audit log**
 
 ![Audit log](../images/admin-audit.png)
+
+**Persian layout**
+
+![Persian right-to-left admin console](../images/admin-rtl.png)

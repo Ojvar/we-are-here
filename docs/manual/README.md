@@ -20,7 +20,7 @@ Then open [`site/index.html`](./site/index.html) in a browser. The generated sit
 
 ## Screenshots
 
-Admin console screenshots live in [`images/`](./images/) and are referenced from a short appendix in each admin guide. The current Vue admin shell is being replaced by a fuller admin panel, so those images will be refreshed after that work lands. The task-oriented admin sections are written around platform concepts and should stay valid.
+Admin console screenshots live in [`images/`](./images/) and are referenced from a short appendix in each admin guide. They show the current Quasar admin console. The task-oriented admin sections are written around platform concepts and should stay valid.
 
 To recapture screenshots after the stack is running:
 

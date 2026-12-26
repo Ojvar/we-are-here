@@ -18,7 +18,7 @@
     <main>
       <h1 id="راهنمای-مدیر-wearehere">راهنمای مدیر WeAreHere</h1>
 <p>این راهنما برای <strong>مدیران پلتفرم</strong>، <strong>کارشناسان پشتیبانی</strong> و <strong>مالکان یا مدیران سازمان</strong> نوشته شده است. کارهایی را توضیح می‌دهد که در WeAreHere انجام می‌دهید: چه کسی می‌تواند وارد شود، حساب‌ها و سازمان‌ها چگونه مدیریت می‌شوند، و تور، پول، سفر زنده و نظارت چه ارتباطی با هم دارند.</p>
-<p>کنسول مدیریت فعلی یک پوستهٔ فشردهٔ Vue است. پنل مدیریت کامل‌تری در دست ساخت است. این راهنما بر اساس <strong>کار و حوزهٔ داده</strong> تنظیم شده تا با عوض شدن صفحه‌ها هم معتبر بماند. تصویرهای پوستهٔ فعلی در <a href="#پیوست-الف-تصویرهای-کنسول-فعلی">پیوست الف</a> آمده و بعداً تازه می‌شوند.</p>
+<p>کنسول مدیریت یک پنل Quasar با ناوبری گروه‌بندی‌شده، جدول‌های قابل جستجو و زبان‌های انگلیسی، فارسی و عربی است. این راهنما بر اساس <strong>کار و حوزهٔ داده</strong> تنظیم شده تا با عوض شدن صفحه‌ها هم معتبر بماند. تصویرهای کنسول فعلی در <a href="#پیوست-الف-تصویرهای-کنسول-فعلی">پیوست الف</a> آمده است.</p>
 <blockquote class="callout note"><p><strong>توجه:</strong> هنوز اپ موبایل یا وب برای مسافر و راهنمای تور وجود ندارد. کاربران نهایی از طریق API به قابلیت‌ها می‌رسند. کارهای روزمرهٔ مسافر در <a href="./user-guide.html">راهنمای کاربر</a> آمده است.</p></blockquote>
 <h2 id="فهرست">فهرست</h2>
 <ol>
@@ -345,7 +345,7 @@ TARGET_DB=wearehere_restore_verify ./infra/scripts/restore-postgres.sh infra/bac
 </tr>
 </tbody></table></div>
 <h2 id="پیوست-الف-تصویرهای-کنسول-فعلی">پیوست الف. تصویرهای کنسول فعلی</h2>
-<p>این تصویرها پوستهٔ <strong>فعلی</strong> Vue را با دادهٔ نمایشی محلی نشان می‌دهند. برای پنل بعدی منبع حقیقت نیستند. پس از بالا آمدن پشته با <span dir="ltr"><code dir="ltr">node scripts/capture-admin-screenshots.mjs</code></span> دوباره بگیرید. رمز در تصویرها نیست.</p>
+<p>این تصویرها کنسول مدیریت <strong>فعلی</strong> Quasar را با دادهٔ نمایشی محلی نشان می‌دهند. پس از بالا آمدن پشته با <span dir="ltr"><code dir="ltr">node scripts/capture-admin-screenshots.mjs</code></span> دوباره بگیرید. رمز در تصویرها نیست.</p>
 <p><strong>ورود</strong></p>
 <p><img src="../images/admin-login.png" alt="صفحهٔ ورود مدیر" /></p>
 <p><strong>داشبورد</strong></p>
@@ -362,6 +362,8 @@ TARGET_DB=wearehere_restore_verify ./infra/scripts/restore-postgres.sh infra/bac
 <p><img src="../images/admin-complaints.png" alt="صف نظارت" /></p>
 <p><strong>گزارش حسابرسی</strong></p>
 <p><img src="../images/admin-audit.png" alt="گزارش حسابرسی" /></p>
+<p><strong>چیدمان فارسی</strong></p>
+<p><img src="../images/admin-rtl.png" alt="کنسول مدیریت راست‌به‌چپ فارسی" /></p>
     </main>
   </body>
 </html>

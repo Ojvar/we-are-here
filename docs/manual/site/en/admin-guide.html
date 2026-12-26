@@ -18,7 +18,7 @@
     <main>
       <h1 id="wearehere-administrator-guide">WeAreHere administrator guide</h1>
 <p>This guide is for <strong>platform administrators</strong>, <strong>support agents</strong>, and <strong>organization owners or admins</strong>. It explains the work you do on WeAreHere: who can sign in, how accounts and organizations are managed, and how tours, money, live trips, and moderation fit together.</p>
-<p>The current administration console is a compact Vue shell. A fuller admin panel is in progress. This guide is organized by <strong>task and data area</strong>, so the steps stay useful when screens change. Screenshots of the current shell are collected in <a href="#appendix-a-current-console-screenshots">Appendix A</a> and will be refreshed later.</p>
+<p>The administration console is a Quasar back office with grouped navigation, searchable tables, and English, Persian, and Arabic. This guide is organized by <strong>task and data area</strong>, so the steps stay useful when screens change. Screenshots of the current console are collected in <a href="#appendix-a-current-console-screenshots">Appendix A</a>.</p>
 <blockquote class="callout note"><p><strong>Note:</strong> There is no traveler or tour-leader mobile/web app yet. End users reach platform features through the API. Day-to-day traveler tasks are described in the <a href="./user-guide.html">user guide</a>.</p></blockquote>
 <h2 id="contents">Contents</h2>
 <ol>
@@ -345,7 +345,7 @@ TARGET_DB=wearehere_restore_verify ./infra/scripts/restore-postgres.sh infra/bac
 </tr>
 </tbody></table></div>
 <h2 id="appendix-a-current-console-screenshots">Appendix A. Current console screenshots</h2>
-<p>These images show the <strong>current</strong> Vue admin shell with local demo data. They are a convenience, not the source of truth for the next admin panel. Recapture them with <code dir="ltr">node scripts/capture-admin-screenshots.mjs</code> after the stack is running. Passwords are not shown.</p>
+<p>These images show the <strong>current</strong> Quasar admin console with local demo data. Recapture them with <code dir="ltr">node scripts/capture-admin-screenshots.mjs</code> after the stack is running. Passwords are not shown.</p>
 <p><strong>Sign-in</strong></p>
 <p><img src="../images/admin-login.png" alt="Admin sign-in screen" /></p>
 <p><strong>Dashboard</strong></p>
@@ -362,6 +362,8 @@ TARGET_DB=wearehere_restore_verify ./infra/scripts/restore-postgres.sh infra/bac
 <p><img src="../images/admin-complaints.png" alt="Moderation queues" /></p>
 <p><strong>Audit log</strong></p>
 <p><img src="../images/admin-audit.png" alt="Audit log" /></p>
+<p><strong>Persian layout</strong></p>
+<p><img src="../images/admin-rtl.png" alt="Persian right-to-left admin console" /></p>
     </main>
   </body>
 </html>

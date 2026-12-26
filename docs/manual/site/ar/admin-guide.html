@@ -18,7 +18,7 @@
     <main>
       <h1 id="دليل-مسؤول-wearehere">دليل مسؤول WeAreHere</h1>
 <p>هذا الدليل موجّه إلى <strong>مسؤولي المنصة</strong> و<strong>وكلاء الدعم</strong> و<strong>مالكي المؤسسات أو مسؤوليها</strong>. يشرح العمل الذي تؤدّونه في WeAreHere: من يمكنه تسجيل الدخول، وكيف تُدار الحسابات والمؤسسات، وكيف ترتبط الجولات والمال والرحلات المباشرة والإشراف.</p>
-<p>وحدة الإدارة الحالية غلاف Vue مختصر. لوحة إدارة أكمل قيد الإعداد. رُتّب هذا الدليل حسب <strong>المهمة ومجال البيانات</strong> حتى تبقى الخطوات صالحة إذا تغيّرت الشاشات. صور الغلاف الحالي مجموعة في <a href="#الملحق-أ-صور-وحدة-الإدارة-الحالية">الملحق أ</a> وستُحدَّث لاحقًا.</p>
+<p>وحدة الإدارة لوحة Quasar فيها تنقّل مجمّع وجداول قابلة للبحث واللغات الإنجليزية والفارسية والعربية. رُتّب هذا الدليل حسب <strong>المهمة ومجال البيانات</strong> حتى تبقى الخطوات صالحة إذا تغيّرت الشاشات. صور الوحدة الحالية مجموعة في <a href="#الملحق-أ-صور-وحدة-الإدارة-الحالية">الملحق أ</a>.</p>
 <blockquote class="callout note"><p><strong>ملاحظة:</strong> لا يوجد بعد تطبيق جوّال أو موقع للمسافر وقائد الجولة. يصل المستخدم النهائي إلى الميزات عبر واجهة API. مهام المسافر اليومية مشروحة في <a href="./user-guide.html">دليل المستخدم</a>.</p></blockquote>
 <h2 id="المحتويات">المحتويات</h2>
 <ol>
@@ -345,7 +345,7 @@ TARGET_DB=wearehere_restore_verify ./infra/scripts/restore-postgres.sh infra/bac
 </tr>
 </tbody></table></div>
 <h2 id="الملحق-أ-صور-وحدة-الإدارة-الحالية">الملحق أ. صور وحدة الإدارة الحالية</h2>
-<p>تعرض هذه الصور غلاف Vue <strong>الحالي</strong> ببيانات تجريبية محلية. هي وسيلة مساعدة وليست مصدر الحقيقة للوحة الإدارة التالية. أعد التقاطها بالأمر <span dir="ltr"><code dir="ltr">node scripts/capture-admin-screenshots.mjs</code></span> بعد تشغيل المكدس. كلمات المرور غير ظاهرة.</p>
+<p>تعرض هذه الصور وحدة الإدارة <strong>الحالية</strong> المبنية على Quasar ببيانات تجريبية محلية. أعد التقاطها بالأمر <span dir="ltr"><code dir="ltr">node scripts/capture-admin-screenshots.mjs</code></span> بعد تشغيل المكدس. كلمات المرور غير ظاهرة.</p>
 <p><strong>تسجيل الدخول</strong></p>
 <p><img src="../images/admin-login.png" alt="شاشة دخول المسؤول" /></p>
 <p><strong>لوحة المؤشرات</strong></p>
@@ -362,6 +362,8 @@ TARGET_DB=wearehere_restore_verify ./infra/scripts/restore-postgres.sh infra/bac
 <p><img src="../images/admin-complaints.png" alt="طوابير الإشراف" /></p>
 <p><strong>سجل التدقيق</strong></p>
 <p><img src="../images/admin-audit.png" alt="سجل التدقيق" /></p>
+<p><strong>التخطيط الفارسي</strong></p>
+<p><img src="../images/admin-rtl.png" alt="وحدة الإدارة من اليمين إلى اليسار" /></p>
     </main>
   </body>
 </html>
