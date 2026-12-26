@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { apiDownload, apiRequest } from '../api/client';
 import type { PageResult } from '../api/types';
 import AdminCell from '../components/AdminCell.vue';
+import PasswordResetDialog from '../components/PasswordResetDialog.vue';
 import { useCatalogStore, type ResourceCatalogItem } from '../stores/catalog';
 
 const route = useRoute();
@@ -24,6 +25,15 @@ const search = ref('');
 const selected = ref<Array<Record<string, unknown>>>([]);
 const visibleColumns = ref<string[]>([]);
 const filterValues = ref<Record<string, string>>({});
+const resetUserId = ref('');
+const resetLabel = ref('');
+const resetOpen = ref(false);
+const canResetPassword = computed(
+  () =>
+    resourceKey.value === 'users' &&
+    Boolean(resource.value?.actions.some((action) => action.key === 'reset-password')),
+);
+
 const pagination = ref({
   page: 1,
   rowsPerPage: 20,
@@ -288,6 +298,22 @@ onMounted(() => {
               :label="t('edit')"
               @click="router.push(`/resources/${resourceKey}/${recordId(props.row)}/edit`)"
             />
+            <q-btn
+              v-if="canResetPassword"
+              flat
+              dense
+              round
+              icon="lock_reset"
+              @click="
+                resetUserId = recordId(props.row);
+                resetLabel = String(
+                  props.row.displayLabel ?? props.row.email ?? recordId(props.row),
+                );
+                resetOpen = true;
+              "
+            >
+              <q-tooltip>{{ t('resetPassword') }}</q-tooltip>
+            </q-btn>
           </template>
           <AdminCell
             v-else
@@ -298,5 +324,11 @@ onMounted(() => {
         </q-td>
       </template>
     </q-table>
+    <PasswordResetDialog
+      v-if="canResetPassword"
+      v-model="resetOpen"
+      :user-id="resetUserId"
+      :user-label="resetLabel"
+    />
   </div>
 </template>

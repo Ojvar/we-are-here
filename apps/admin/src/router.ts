@@ -3,6 +3,7 @@ import { apiRequest } from './api/client';
 import type { AdminMe, UserMe } from './api/types';
 import { getSession, isAuthenticated, setIdentity } from './auth/session';
 import { useCatalogStore } from './stores/catalog';
+import ChangePasswordView from './views/ChangePasswordView.vue';
 import DashboardView from './views/DashboardView.vue';
 import LoginView from './views/LoginView.vue';
 import ResourceDetailView from './views/ResourceDetailView.vue';
@@ -12,6 +13,7 @@ import SettingsView from './views/SettingsView.vue';
 
 const routes: RouteRecordRaw[] = [
   { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
+  { path: '/change-password', name: 'change-password', component: ChangePasswordView },
   { path: '/', name: 'dashboard', component: DashboardView },
   { path: '/settings', name: 'settings', component: SettingsView },
   { path: '/resources/:resource', name: 'resource-list', component: ResourceListView },
@@ -53,8 +55,14 @@ router.beforeEach(async (to) => {
     if (!ready) {
       return { name: 'login', query: { redirect: to.fullPath } };
     }
+    if (getSession().user?.mustChangePassword && to.name !== 'change-password') {
+      return { name: 'change-password' };
+    }
+    if (!getSession().user?.mustChangePassword && to.name === 'change-password') {
+      return { name: 'dashboard' };
+    }
     const catalog = useCatalogStore();
-    if (!catalog.loaded) {
+    if (!catalog.loaded && !getSession().user?.mustChangePassword) {
       await catalog.load();
     }
   } catch {

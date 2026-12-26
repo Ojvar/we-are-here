@@ -50,7 +50,7 @@ export class AdminResourceService {
         filters: resource.filters,
         createFields: resource.createFields ?? [],
         updateFields: resource.updateFields ?? [],
-        actions: canWrite || resource.writeAccess === 'platform-reader' ? resource.actions : [],
+        actions: this.visibleActions(actor, resource, canWrite),
         related: resource.related,
       });
     }
@@ -222,6 +222,25 @@ export class AdminResourceService {
       throw new ForbiddenException('This resource is not available to organization admins');
     }
     return resource.orgWhere(managedIds);
+  }
+
+  private visibleActions(
+    actor: AuthenticatedUser,
+    resource: AdminResourceDefinition,
+    canWrite: boolean,
+  ) {
+    const actions = canWrite || resource.writeAccess === 'platform-reader' ? resource.actions : [];
+    if (resource.key !== 'users') {
+      return actions;
+    }
+    const canReset =
+      this.access.isPlatformAdmin(actor) ||
+      (!this.access.isSupportAgent(actor) && !this.access.isPlatformAdmin(actor));
+    if (!canReset || actions.some((action) => action.key === 'reset-password')) {
+      return actions;
+    }
+    const reset = resource.actions.find((action) => action.key === 'reset-password');
+    return reset ? [...actions, reset] : actions;
   }
 
   canWrite(actor: AuthenticatedUser, resource: AdminResourceDefinition): boolean {

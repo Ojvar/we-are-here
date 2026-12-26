@@ -186,6 +186,8 @@ enum AuditAction {
   ADMIN_BULK_ACTION
   ADMIN_SESSION_REVOKED
   ADMIN_CHAT_MODERATED
+  ADMIN_PASSWORD_RESET
+  USER_PASSWORD_CHANGED
 }
 
 enum SupportNoteTargetType {
@@ -575,6 +577,7 @@ model User {
   emailVerifiedAt  DateTime?  @map("email_verified_at") @db.Timestamptz(3)
   phoneVerifiedAt  DateTime?  @map("phone_verified_at") @db.Timestamptz(3)
   lastLoginAt      DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  mustChangePassword Boolean  @default(false) @map("must_change_password")
   createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 

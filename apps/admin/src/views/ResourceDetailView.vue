@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { apiRequest } from '../api/client';
 import AdminCell from '../components/AdminCell.vue';
 import JsonViewer from '../components/JsonViewer.vue';
+import PasswordResetDialog from '../components/PasswordResetDialog.vue';
 import { useCatalogStore } from '../stores/catalog';
 import { looksLikeJson } from '../utils/format';
 
@@ -28,6 +29,12 @@ const detail = ref<DetailResponse | null>(null);
 const error = ref('');
 const loading = ref(true);
 const tab = ref('details');
+const resetOpen = ref(false);
+const canResetPassword = computed(
+  () =>
+    resourceKey.value === 'users' &&
+    Boolean(resource.value?.actions.some((action) => action.key === 'reset-password')),
+);
 
 const title = computed(() => {
   const label = detail.value?.record.displayLabel;
@@ -83,6 +90,10 @@ async function load(): Promise<void> {
 }
 
 function runAction(action: string): void {
+  if (action === 'reset-password') {
+    resetOpen.value = true;
+    return;
+  }
   $q.dialog({
     title: t('confirmAction'),
     prompt: { model: '', type: 'text', label: t('reason') },
@@ -131,10 +142,16 @@ onMounted(() => {
         :key="action.key"
         color="primary"
         outline
-        :label="action.label"
+        :label="action.key === 'reset-password' ? t('resetPassword') : action.label"
         @click="runAction(action.key)"
       />
     </div>
+    <PasswordResetDialog
+      v-if="canResetPassword"
+      v-model="resetOpen"
+      :user-id="recordId"
+      :user-label="title"
+    />
     <q-inner-loading :showing="loading" />
     <q-banner v-if="error" class="bg-negative text-white">{{ error }}</q-banner>
     <template v-else-if="detail">

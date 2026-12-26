@@ -24,6 +24,10 @@ async function submit(): Promise<void> {
     const user = await apiRequest<UserMe>('/api/v1/users/me');
     const admin = await apiRequest<AdminMe>('/api/v1/admin/me');
     setIdentity(user, admin);
+    if (user.mustChangePassword) {
+      await router.replace({ name: 'change-password' });
+      return;
+    }
     await catalog.load();
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/';
     await router.replace(redirect);

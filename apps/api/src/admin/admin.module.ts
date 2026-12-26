@@ -21,6 +21,7 @@ import { AdminPlatformController } from './admin-platform.controller.js';
 import { AdminResourcesController } from './admin-resources.controller.js';
 import { AdminSupportService } from './admin-support.service.js';
 import { AdminToursService } from './admin-tours.service.js';
+import { AdminPasswordResetService } from './admin-password-reset.service.js';
 import { AdminUsersService } from './admin-users.service.js';
 import { AdminResourceMutationsService } from './resources/admin-resource-mutations.service.js';
 import { AdminResourceService } from './resources/admin-resource.service.js';
@@ -49,6 +50,7 @@ import { AdminResourceService } from './resources/admin-resource.service.js';
   providers: [
     AdminAccessService,
     AdminUsersService,
+    AdminPasswordResetService,
     AdminOrganizationsService,
     AdminToursService,
     AdminDashboardService,

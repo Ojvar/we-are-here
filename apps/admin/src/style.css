@@ -34,3 +34,32 @@ html[dir='rtl'] .q-item__section--avatar {
 .resource-table .q-table__container {
   overflow-x: auto;
 }
+
+.admin-nav {
+  padding-top: 8px;
+}
+
+.admin-nav__identity {
+  margin: 4px 8px 12px;
+  border-radius: 12px;
+}
+
+.admin-nav__group,
+.admin-nav__group--active {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.admin-nav__group--active {
+  color: var(--q-primary);
+}
+
+.admin-nav__item--active {
+  background: rgba(25, 118, 210, 0.12);
+  color: var(--q-primary);
+  font-weight: 600;
+}
+
+.admin-nav .q-expansion-item__content .q-item {
+  padding-inline-start: 28px;
+}

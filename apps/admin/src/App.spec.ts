@@ -91,6 +91,13 @@ describe('Admin shell', () => {
     await wrapper.vm.$nextTick();
 
     expect(wrapper.text()).toContain('Phase8 Admin');
-    expect(wrapper.text()).toContain('Users');
+    expect(wrapper.text()).toContain('Users & Access');
+    const usersGroup = wrapper
+      .findAll('.q-expansion-item')
+      .find((item) => item.text().includes('Users & Access'));
+    expect(
+      usersGroup?.attributes('aria-expanded') ??
+        usersGroup?.find('[aria-expanded]').attributes('aria-expanded'),
+    ).toBe('false');
   });
 });

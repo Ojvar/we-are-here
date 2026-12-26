@@ -22,6 +22,7 @@ import { AdminAccessService } from '../admin-access.service.js';
 import { AdminAuditService } from '../admin-audit.service.js';
 import { AdminOrganizationsService } from '../admin-organizations.service.js';
 import { AdminToursService } from '../admin-tours.service.js';
+import { AdminPasswordResetService } from '../admin-password-reset.service.js';
 import { AdminUsersService } from '../admin-users.service.js';
 import type { AdminResourceActionDto } from '../dto/admin-resource-action.dto.js';
 import type { AdminResourceBulkDto } from '../dto/admin-resource-bulk.dto.js';
@@ -41,6 +42,7 @@ export class AdminResourceMutationsService {
     private readonly passwords: PasswordService,
     private readonly users: UsersService,
     private readonly adminUsers: AdminUsersService,
+    private readonly passwordResets: AdminPasswordResetService,
     private readonly organizations: OrganizationsService,
     private readonly adminOrganizations: AdminOrganizationsService,
     private readonly adminTours: AdminToursService,
@@ -260,6 +262,13 @@ export class AdminResourceMutationsService {
     dto: AdminResourceActionDto,
   ) {
     const resource = this.resources.requireResource(resourceKey);
+    if (resource.key === 'users' && action === 'reset-password') {
+      const password = typeof dto.payload?.password === 'string' ? dto.payload.password : undefined;
+      return this.passwordResets.reset(actor, id, {
+        reason: dto.reason ?? 'Admin password reset',
+        ...(password ? { password } : {}),
+      });
+    }
     this.requireWrite(actor, resource);
     const scopeWhere = await this.resources.resolveScope(actor, resource);
     if (resource.key !== 'location-history' || action !== 'purge-expired') {

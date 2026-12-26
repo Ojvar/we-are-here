@@ -23,6 +23,13 @@ import { VerificationService } from './verification.service.js';
     JwtAuthGuard,
     RolesGuard,
   ],
-  exports: [JwtAuthGuard, RolesGuard, PasswordService, TokenService, SessionService],
+  exports: [
+    JwtAuthGuard,
+    RolesGuard,
+    PasswordService,
+    TokenService,
+    SessionService,
+    RateLimitService,
+  ],
 })
 export class IdentityModule {}

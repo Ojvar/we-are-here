@@ -67,7 +67,11 @@ export const ADMIN_RESOURCES: AdminResourceDefinition[] = [
     }),
     createFields: ['email', 'phoneE164', 'password', 'displayName', 'status'],
     updateFields: ['email', 'phoneE164', 'status', 'displayName', 'givenName', 'familyName', 'bio'],
-    actions: actions('suspend', 'reactivate', 'revoke-sessions'),
+    actions: actions('suspend', 'reactivate', 'revoke-sessions', {
+      key: 'reset-password',
+      label: 'reset-password',
+      requiresReason: true,
+    }),
     related: related(
       ['profile', 'user-profiles', 'userId'],
       ['roles', 'user-roles', 'userId'],

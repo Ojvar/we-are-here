@@ -1,0 +1,6 @@
+-- AlterEnum
+ALTER TYPE "AuditAction" ADD VALUE 'ADMIN_PASSWORD_RESET';
+ALTER TYPE "AuditAction" ADD VALUE 'USER_PASSWORD_CHANGED';
+
+-- AlterTable
+ALTER TABLE "users" ADD COLUMN "must_change_password" BOOLEAN NOT NULL DEFAULT false;
