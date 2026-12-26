@@ -1,0 +1,65 @@
+@font-face {
+  font-family: Vazirmatn;
+  src: url("./fonts/Vazirmatn-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: Vazirmatn;
+  src: url("./fonts/Vazirmatn-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: Vazirmatn;
+  src: url("./fonts/Vazirmatn-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  color: #10231c;
+  background: #f4f7f5;
+  font-family: Vazirmatn, "Segoe UI", Tahoma, "Noto Naskh Arabic", "Noto Sans Arabic", sans-serif;
+  line-height: 1.7;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  background: #12352a;
+  color: #f4f7f5;
+}
+.brand, .top a { color: #f4f7f5; text-decoration: none; }
+.brand { font-weight: 700; letter-spacing: 0.04em; }
+.langs, .guides { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.top a[aria-current="page"] { font-weight: 700; text-decoration: underline; }
+main { max-width: 860px; margin: 0 auto; padding: 1.5rem; }
+h1, h2, h3 { line-height: 1.3; }
+a { color: #1d6b4f; }
+img { max-width: 100%; height: auto; border-radius: 12px; box-shadow: 0 8px 24px rgb(16 35 28 / 8%); }
+pre, code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+pre {
+  background: #10231c;
+  color: #f4f7f5;
+  padding: 1rem;
+  overflow: auto;
+  border-radius: 12px;
+}
+code { background: #e4eee8; padding: 0.1rem 0.35rem; border-radius: 6px; }
+pre code { background: transparent; padding: 0; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { border-bottom: 1px solid #e4eee8; padding: 0.6rem; text-align: start; vertical-align: top; }
+.callout { margin: 1rem 0; padding: 0.8rem 1rem; border-radius: 12px; background: #fff; }
+.callout.tip { border-inline-start: 4px solid #1d6b4f; }
+.callout.note { border-inline-start: 4px solid #3d6b8a; }
+.callout.warning { border-inline-start: 4px solid #9b2c2c; }
+.cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.card { background: #fff; padding: 1rem 1.2rem; border-radius: 12px; box-shadow: 0 8px 24px rgb(16 35 28 / 8%); }

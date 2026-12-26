@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>راهنمای مدیر WeAreHere · WeAreHere</title>
+    <link rel="stylesheet" href="../manual.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="../index.html">WeAreHere</a>
+      <nav class="langs"><a href="../en/admin-guide.html">English</a><a href="../fa/admin-guide.html" aria-current="page">فارسی</a><a href="../ar/admin-guide.html">العربية</a></nav>
+      <nav class="guides">
+          <a href="./admin-guide.html" aria-current="page">راهنمای مدیر</a>
+          <a href="./user-guide.html">راهنمای کاربر</a>
+        </nav>
+    </header>
+    <main>
+      <h1 id="راهنمای-مدیر-wearehere">راهنمای مدیر WeAreHere</h1>
+<p>این راهنما برای <strong>مدیران پلتفرم</strong>، <strong>کارشناسان پشتیبانی</strong> و <strong>مالکان یا مدیران سازمان</strong> نوشته شده است. کارهایی را توضیح می‌دهد که در WeAreHere انجام می‌دهید: چه کسی می‌تواند وارد شود، حساب‌ها و سازمان‌ها چگونه مدیریت می‌شوند، و تور، پول، سفر زنده و نظارت چه ارتباطی با هم دارند.</p>
+<p>کنسول مدیریت فعلی یک پوستهٔ فشردهٔ Vue است. پنل مدیریت کامل‌تری در دست ساخت است. این راهنما بر اساس <strong>کار و حوزهٔ داده</strong> تنظیم شده تا با عوض شدن صفحه‌ها هم معتبر بماند. تصویرهای پوستهٔ فعلی در <a href="#پیوست-الف-تصویرهای-کنسول-فعلی">پیوست الف</a> آمده و بعداً تازه می‌شوند.</p>
+<blockquote class="callout note"><p><strong>توجه:</strong> هنوز اپ موبایل یا وب برای مسافر و راهنمای تور وجود ندارد. کاربران نهایی از طریق API به قابلیت‌ها می‌رسند. کارهای روزمرهٔ مسافر در <a href="./user-guide.html">راهنمای کاربر</a> آمده است.</p></blockquote>
+<h2 id="فهرست">فهرست</h2>
+<ol>
+<li><a href="#۱-پیش-از-شروع">پیش از شروع</a></li>
+<li><a href="#۲-ورود-و-سطح-دسترسی">ورود و سطح دسترسی</a></li>
+<li><a href="#۳-سازمان‌دهی-مدیریت">سازمان‌دهی مدیریت</a></li>
+<li><a href="#۴-داشبورد">داشبورد</a></li>
+<li><a href="#۵-کاربران-و-دسترسی">کاربران و دسترسی</a></li>
+<li><a href="#۶-سازمان‌ها">سازمان‌ها</a></li>
+<li><a href="#۷-تورها-و-کاتالوگ">تورها و کاتالوگ</a></li>
+<li><a href="#۸-رزرو-و-گروه‌ها">رزرو و گروه‌ها</a></li>
+<li><a href="#۹-امور-مالی">امور مالی</a></li>
+<li><a href="#۱۰-عملیات-زنده">عملیات زنده</a></li>
+<li><a href="#۱۱-ارتباطات">ارتباطات</a></li>
+<li><a href="#۱۲-محتوا-و-نظارت">محتوا و نظارت</a></li>
+<li><a href="#۱۳-یادداشت‌های-پشتیبانی">یادداشت‌های پشتیبانی</a></li>
+<li><a href="#۱۴-گزارش-حسابرسی">گزارش حسابرسی</a></li>
+<li><a href="#۱۵-اپراتورها-راه‌اندازی-پشتیبان‌گیری-بازیابی">اپراتورها: راه‌اندازی، پشتیبان‌گیری، بازیابی</a></li>
+<li><a href="#۱۶-رفع-اشکال-و-پرسش‌های-رایج">رفع اشکال و پرسش‌های رایج</a></li>
+<li><a href="#۱۷-واژه‌نامه">واژه‌نامه</a></li>
+<li><a href="#پیوست-الف-تصویرهای-کنسول-فعلی">پیوست الف. تصویرهای کنسول فعلی</a></li>
+</ol>
+<h2 id="۱-پیش-از-شروع">۱. پیش از شروع</h2>
+<p>به این موارد نیاز دارید:</p>
+<ul>
+<li>حسابی که اجازهٔ ورود به کنسول مدیریت را داشته باشد</li>
+<li>نشانی کنسول (در محیط محلی: <span dir="ltr"><code dir="ltr">http://localhost:5173</code></span>)</li>
+<li>نشانی API (در محیط محلی: <span dir="ltr"><code dir="ltr">http://localhost:3000</code></span> و Swagger در <span dir="ltr"><code dir="ltr">/docs</code></span>)</li>
+</ul>
+<p>دادهٔ اولیهٔ محلی، خارج از محیط production، حساب <span dir="ltr"><code dir="ltr">admin@wearehere.local</code></span> را می‌سازد. رمز از <span dir="ltr"><code dir="ltr">SEED_ADMIN_PASSWORD</code></span> خوانده می‌شود، یا اگر این متغیر خالی باشد از مقدار پیش‌فرض محلی در <span dir="ltr"><code dir="ltr">apps/api/prisma/seed.ts</code></span>. <strong>پیش از آنکه محیط در دسترس دیگران قرار گیرد، این رمز را عوض کنید.</strong> این راهنما رمز پیش‌فرض را چاپ نمی‌کند.</p>
+<blockquote class="callout warning"><p><strong>هشدار:</strong> رازهای واقعی، مقدار JWT یا راز callback پرداخت را در تیکت یا تصویر صفحه نگذارید.</p></blockquote>
+<h2 id="۲-ورود-و-سطح-دسترسی">۲. ورود و سطح دسترسی</h2>
+<ol>
+<li>کنسول مدیریت را باز کنید.</li>
+<li>ایمیل و رمز اپراتور را وارد کنید.</li>
+<li><strong>ورود</strong> را بزنید.</li>
+<li>اگر حساب مدیر پلتفرم، کارشناس پشتیبانی، یا مالک/مدیر سازمان باشد، کنسول باز می‌شود. بقیهٔ حساب‌ها رد می‌شوند.</li>
+</ol>
+<p>کنسول یک توکن دسترسی کوتاه‌عمر نگه می‌دارد و آن را خودکار تازه می‌کند. <strong>خروج</strong> نشست جاری را می‌بندد.</p>
+<p>چه کسانی می‌توانند کنسول را باز کنند:</p>
+<div class="table-wrap"><table><thead><tr>
+<th>نقش</th>
+<th>چه می‌بیند</th>
+</tr></thead><tbody>
+<tr>
+<td><span dir="ltr"><code dir="ltr">PLATFORM_ADMIN</code></span></td>
+<td>کل پلتفرم</td>
+</tr>
+<tr>
+<td><span dir="ltr"><code dir="ltr">SUPPORT_AGENT</code></span></td>
+<td>داشبورد، شکایت، خاطره و گزارش حسابرسی پلتفرم؛ بدون مدیریت نقش کاربران</td>
+</tr>
+<tr>
+<td>مالک یا مدیر سازمان</td>
+<td>فقط سازمان‌هایی که مدیریت می‌کند</td>
+</tr>
+<tr>
+<td>مسافر یا عضو عادی</td>
+<td>بدون دسترسی به کنسول</td>
+</tr>
+</tbody></table></div>
+<blockquote class="callout tip"><p><strong>نکته:</strong> اگر ورود در API موفق باشد ولی کنسول شما را به صفحهٔ ورود برگرداند، حساب احراز هویت شده اما اپراتور مدیریت نیست.</p></blockquote>
+<h2 id="۳-سازماندهی-مدیریت">۳. سازمان‌دهی مدیریت</h2>
+<p>WeAreHere <strong>نقش سراسری</strong> را از <strong>عضویت سازمانی</strong> جدا می‌کند.</p>
+<ul>
+<li>نقش‌های سراسری شامل <span dir="ltr"><code dir="ltr">TOURIST</code></span>، <span dir="ltr"><code dir="ltr">TOUR_LEADER</code></span>، <span dir="ltr"><code dir="ltr">PLATFORM_ADMIN</code></span> و <span dir="ltr"><code dir="ltr">SUPPORT_AGENT</code></span> هستند.</li>
+<li>نقش‌های سازمان <span dir="ltr"><code dir="ltr">OWNER</code></span>، <span dir="ltr"><code dir="ltr">ADMIN</code></span> و <span dir="ltr"><code dir="ltr">MEMBER</code></span> هستند.</li>
+<li>مدیر پلتفرم می‌تواند فراتر از یک مستأجر عمل کند. مدیر سازمان فقط داخل همان سازمان کار می‌کند. خواندن یا نوشتن بین‌سازمانی پاسخ <span dir="ltr"><code dir="ltr">403</code></span> می‌گیرد.</li>
+</ul>
+<p>اقدام‌های حساس مدیریتی به یک <strong>دلیل</strong> کوتاه نیاز دارند. این دلیل همراه رکورد حسابرسی ذخیره می‌شود.</p>
+<h2 id="۴-داشبورد">۴. داشبورد</h2>
+<p>داشبورد یک نمای سلامت و حجم کار است، نه سامانهٔ گزارش‌گیری کامل.</p>
+<p>اپراتور پلتفرم شمارش‌هایی مانند این‌ها را می‌بیند:</p>
+<ul>
+<li>سلامت API</li>
+<li>کاربران فعال</li>
+<li>سازمان‌ها</li>
+<li>تورهای منتشرشده</li>
+<li>شکایت‌های باز</li>
+<li>خاطره‌های در انتظار تأیید</li>
+<li>جمع پرداخت‌های موفق، به واحد خرد پول</li>
+</ul>
+<p>اپراتور سازمان همان ایده را فقط برای سازمان خودش می‌بیند.</p>
+<p>از داشبورد برای انتخاب کار بعدی استفاده کنید: جهش شکایت باز، خاطرهٔ در انتظار، یا کار ناتمام کاتالوگ.</p>
+<h2 id="۵-کاربران-و-دسترسی">۵. کاربران و دسترسی</h2>
+<h3 id="پیدا-کردن-حساب">پیدا کردن حساب</h3>
+<ol>
+<li>بخش کاربران را باز کنید (فقط مدیر پلتفرم).</li>
+<li>با ایمیل یا نام نمایشی جستجو کنید.</li>
+<li>بر اساس وضعیت فیلتر کنید: <span dir="ltr"><code dir="ltr">ACTIVE</code></span>، <span dir="ltr"><code dir="ltr">SUSPENDED</code></span> یا <span dir="ltr"><code dir="ltr">PENDING_VERIFICATION</code></span>.</li>
+</ol>
+<p>ثبت‌نام تازه تا تأیید ایمیل یا تلفن در وضعیت <span dir="ltr"><code dir="ltr">PENDING_VERIFICATION</code></span> می‌ماند. تأیید هویت فعلاً از آداپتور آزمایشی استفاده می‌کند. ارائه‌دهندهٔ واقعی ایمیل یا پیامک وصل نیست.</p>
+<h3 id="تعلیق-یا-فعالسازی-دوباره">تعلیق یا فعال‌سازی دوباره</h3>
+<ol>
+<li>کاربر را باز کنید.</li>
+<li>حساب را تعلیق کنید و دلیل بنویسید. نشست‌های فعال باطل می‌شوند.</li>
+<li>اگر فرد باید برگردد، بعداً حساب را دوباره فعال کنید.</li>
+</ol>
+<blockquote class="callout warning"><p><strong>هشدار:</strong> تعلیق مدیر پلتفرم اقدام سنگینی است. دست‌کم یک مدیر پلتفرم در دسترس نگه دارید.</p></blockquote>
+<h3 id="دادن-یا-گرفتن-نقش-سراسری">دادن یا گرفتن نقش سراسری</h3>
+<p>تغییر نقش برای مدیر پلتفرم از طریق API مدیریت در دسترس است (<span dir="ltr"><code dir="ltr">POST /api/v1/admin/users/:userId/roles</code></span> و <span dir="ltr"><code dir="ltr">DELETE /api/v1/admin/users/:userId/roles/:role</code></span>). کنسول فعلی نقش‌ها را نشان می‌دهد اما هنوز ویرایشگر نقش ندارد.</p>
+<p>محدودیت‌هایی که باید انتظار داشته باشید:</p>
+<ul>
+<li>نمی‌توانید خودتان را از آخرین جایگاه مدیر پلتفرم کنار بگذارید.</li>
+<li>بررسی آخرین مدیر و تنزل خود، حذف ناامن نقش را رد می‌کند.</li>
+</ul>
+<p>وقتی فرد باید تور متعلق به راهنما منتشر کند، نقش <span dir="ltr"><code dir="ltr">TOUR_LEADER</code></span> بدهید. مدیریت تور سازمانی از عضویت <span dir="ltr"><code dir="ltr">OWNER</code></span>/<span dir="ltr"><code dir="ltr">ADMIN</code></span> می‌آید، نه فقط از آن نقش سراسری.</p>
+<h2 id="۶-سازمانها">۶. سازمان‌ها</h2>
+<p>سازمان همان برگزارکنندهٔ تور، باشگاه یا آژانس است. سازندهٔ سازمان، مالک آن می‌شود.</p>
+<h3 id="بررسی-پلتفرم">بررسی پلتفرم</h3>
+<ol>
+<li>فهرست سازمان‌ها را ببینید.</li>
+<li>وضعیت تأیید هر کدام را بررسی کنید.</li>
+<li>پس از بررسی برگزارکننده، سازمان را <strong>تأیید</strong> کنید. تأیید فقط کار مدیر پلتفرم است.</li>
+<li>سازمانی را که باید از کار بایستد <strong>تعلیق</strong> کنید. وقتی موضوع بسته شد، دوباره فعال کنید.</li>
+</ol>
+<p>مدیران سازمان می‌توانند سازمان خود، اعضا، تورها، اشتراک‌ها، شکایت‌ها، خاطره‌ها و رد حسابرسی را ببینند. نمی‌توانند خود سازمان را تأیید یا تعلیق کنند.</p>
+<h3 id="عضویت">عضویت</h3>
+<p>مالک و مدیر، کاربران موجود را با شناسه، ایمیل یا تلفن دعوت می‌کنند و دعوت‌شده دعوت را می‌پذیرد. عضویت از نقش سراسری جداست.</p>
+<h2 id="۷-تورها-و-کاتالوگ">۷. تورها و کاتالوگ</h2>
+<p>تور محصول منتشرشده است: عنوان، دسته، نقطهٔ قرار، توقف‌ها، قیمت و زمان‌بندی. <strong>گروه تور</strong> یک حرکت همان تور است.</p>
+<p>وضعیت تور:</p>
+<div class="table-wrap"><table><thead><tr>
+<th>وضعیت</th>
+<th>معنا</th>
+</tr></thead><tbody>
+<tr>
+<td><span dir="ltr"><code dir="ltr">DRAFT</code></span></td>
+<td>عمومی نیست</td>
+</tr>
+<tr>
+<td><span dir="ltr"><code dir="ltr">PUBLISHED</code></span></td>
+<td>در جستجوی عمومی دیده می‌شود</td>
+</tr>
+<tr>
+<td><span dir="ltr"><code dir="ltr">SUSPENDED</code></span></td>
+<td>از جستجوی عمومی پنهان است</td>
+</tr>
+<tr>
+<td><span dir="ltr"><code dir="ltr">ARCHIVED</code></span></td>
+<td>بسته شده</td>
+</tr>
+</tbody></table></div>
+<h3 id="کار-مدیر">کار مدیر</h3>
+<ol>
+<li>تورهای پلتفرم یا یک سازمان را فهرست کنید.</li>
+<li>تور را <strong>تعلیق</strong> کنید تا مسافر دیگر آن را پیدا نکند. دلیل بنویسید.</li>
+<li>تور را <strong>بایگانی اجباری</strong> کنید، حتی اگر هنوز رزرو فعال داشته باشد. بایگانی عادی راهنما تا وقتی رزرو فعال است بسته است.</li>
+<li>وقتی تور باید به وضعیت عمومی قبلی برگردد، آن را از API مدیریت دوباره فعال کنید.</li>
+</ol>
+<p>راهنما و مدیر سازمان تور خود را می‌سازند، ویرایش می‌کنند، منتشر می‌کنند و بایگانی می‌کنند. انتشار، سقف طرح مانند <span dir="ltr"><code dir="ltr">max_published_tours</code></span> را بررسی می‌کند.</p>
+<blockquote class="callout tip"><p><strong>نکته:</strong> دسته‌های اولیه Hiking، Cultural و Adventure هستند. مدیر پلتفرم می‌تواند از API دسته اضافه کند.</p></blockquote>
+<h2 id="۸-رزرو-و-گروهها">۸. رزرو و گروه‌ها</h2>
+<p>مسافر روی گروه <strong>باز</strong> صندلی رزرو می‌کند. ظرفیت در پایگاه داده کنترل می‌شود، پس دو رزرو هم‌زمان نمی‌توانند یک حرکت را بیش از ظرفیت پر کنند.</p>
+<p>وضعیت‌هایی که در پشتیبانی می‌بینید:</p>
+<div class="table-wrap"><table><thead><tr>
+<th>وضعیت</th>
+<th>معنا</th>
+</tr></thead><tbody>
+<tr>
+<td><span dir="ltr"><code dir="ltr">RESERVED</code></span></td>
+<td>صندلی نگه داشته شده؛ پرداخت هنوز لازم است</td>
+</tr>
+<tr>
+<td><span dir="ltr"><code dir="ltr">CONFIRMED</code></span></td>
+<td>رزرو رایگان، یا رزرو پولی پس از پرداخت موفق</td>
+</tr>
+<tr>
+<td><span dir="ltr"><code dir="ltr">CANCELED</code></span></td>
+<td>صندلی آزاد شده؛ مبلغ گرفته‌شده قابل بازپرداخت است</td>
+</tr>
+</tbody></table></div>
+<p>رزرو پرداخت‌نشده تا لغو، رزرو می‌ماند. کارگر خودکار انقضای رزرو پرداخت‌نشده <strong>پیاده نشده است</strong>.</p>
+<p>کنسول فعلی مرورگر جداگانهٔ رزرو ندارد. برای بررسی رزرو از شمارش داشبورد، یادداشت پشتیبانی و API استفاده کنید (<span dir="ltr"><code dir="ltr">GET /api/v1/admin/support</code></span> و مسیرهای رزرو).</p>
+<p>عملیات گروه (شروع، پایان، راهنما، اعضا) کار راهنمای تور است. مدیر از راه تعلیق تور، شکایت و بررسی حسابرسی وارد می‌شود.</p>
+<h2 id="۹-امور-مالی">۹. امور مالی</h2>
+<p>پول به‌صورت عدد صحیح <strong>واحد خرد</strong> ذخیره می‌شود. در این نسخه برای ریال، <span dir="ltr"><code dir="ltr">1500000</code></span> یعنی ۱٬۵۰۰٬۰۰۰ ریال.</p>
+<h3 id="طرح-و-اشتراک">طرح و اشتراک</h3>
+<ul>
+<li>طرح‌های عمومی در <span dir="ltr"><code dir="ltr">GET /api/v1/plans</code></span> فهرست می‌شوند.</li>
+<li>طرح‌های پایهٔ اولیه <span dir="ltr"><code dir="ltr">leader-starter</code></span> و <span dir="ltr"><code dir="ltr">org-standard</code></span> هستند. هر دو فعلاً قیمت صفر دارند.</li>
+<li>راهنما و مدیر سازمان اشتراک می‌سازند. طرح رایگان فوراً فعال می‌شود. طرح پولی تا موفقیت پرداخت در وضعیت <span dir="ltr"><code dir="ltr">PENDING</code></span> می‌ماند.</li>
+<li>مدیر پلتفرم می‌تواند طرح و قابلیت پویا را از API بسازد یا به‌روز کند. کنسول فعلی نمای اشتراک را نشان می‌دهد و هنوز ویرایشگر طرح ندارد.</li>
+</ul>
+<h3 id="پرداخت-دفتر-و-تسویه">پرداخت، دفتر و تسویه</h3>
+<ul>
+<li>پرداخت از آداپتور آزمایشی <span dir="ltr"><code dir="ltr">MOCK_IR</code></span> و <span dir="ltr"><code dir="ltr">MOCK_INTL</code></span> استفاده می‌کند. زرین‌پال، آیدی‌پی و Stripe زنده <strong>پیکربندی نشده‌اند</strong>.</li>
+<li>پرداخت موفق سند دوبل در دفتر کل می‌نویسد. سند پس از نهایی شدن تغییرناپذیر است.</li>
+<li>راهنما پس از دورهٔ نگهداری می‌تواند مانده را ببیند و درخواست تسویه بدهد. مدیر پلتفرم تسویه را از <span dir="ltr"><code dir="ltr">/api/v1/admin/payouts</code></span> بررسی می‌کند.</li>
+<li>داشبورد جمع پرداخت موفق را نشان می‌دهد. فهرست جزئی پرداخت و دفتر در کنسول فعلی فقط از API است: <span dir="ltr"><code dir="ltr">GET /api/v1/admin/payments</code></span> و <span dir="ltr"><code dir="ltr">GET /api/v1/admin/ledger</code></span>.</li>
+</ul>
+<blockquote class="callout warning"><p><strong>هشدار:</strong> راه‌اندازی production فعلاً آداپتور آزمایشی پرداخت و نقشه را رد می‌کند و آداپتور زنده پیاده نشده است. این نامزد انتشار را آمادهٔ production ندانید. <span dir="ltr"><code dir="ltr">KNOWN_ISSUES.md</code></span> را ببینید.</p></blockquote>
+<h2 id="۱۰-عملیات-زنده">۱۰. عملیات زنده</h2>
+<p>موقعیت زنده <strong>به‌صورت پیش‌فرض خاموش</strong> است. هر شرکت‌کننده برای یک گروه تور رضایت می‌دهد، موقتاً قطع می‌کند، از سر می‌گیرد یا رضایت را پس می‌گیرد.</p>
+<p>ردیابی فقط وقتی گروه <span dir="ltr"><code dir="ltr">IN_PROGRESS</code></span> است و داخل پنجرهٔ زمانی تور قرار دارد پذیرفته می‌شود. راهنما عملیات را صریح شروع و تمام می‌کند. پایان گروه، ردیابی را قطع می‌کند.</p>
+<p>راهنما همچنین می‌تواند:</p>
+<ul>
+<li>ایست بازرسی بسازد، از جمله از روی توقف‌های تور</li>
+<li>حضور را ببیند</li>
+<li>قانون محدوده یا انحراف مسیر بگذارد</li>
+<li>هشدار موقعیت را تأیید کند</li>
+</ul>
+<p>کاربر می‌تواند تاریخچهٔ موقعیت خودش را حذف کند. تاریخچهٔ منقضی با سیاست نگهداری پاک می‌شود. مختصات در گزارش‌ها پوشانده می‌شوند.</p>
+<p>مدیر معمولاً سفر زنده را اجرا نمی‌کند. وقتی شکایت، درخواست حریم خصوصی یا تور تعلیق‌شده نیاز به بررسی دارد وارد می‌شوید. پاک‌سازی تاریخچهٔ منقضی اقدام API مدیر پلتفرم است: <span dir="ltr"><code dir="ltr">POST /api/v1/admin/locations/purge-expired</code></span>.</p>
+<p>اعتبار نقشهٔ نشان، بلد، Mapbox و Google پیکربندی نشده است. نقشهٔ محلی از آداپتور آزمایشی استفاده می‌کند.</p>
+<h2 id="۱۱-ارتباطات">۱۱. ارتباطات</h2>
+<p>گفتگوی گروهی مال یک گروه تور است. گفتگوی مستقیم فقط وقتی مجاز است که دو نفر گروه تور فعال یا سازمان مشترک داشته باشند.</p>
+<p>نشست صوت، تصویر و پوش‌تو‌تاک برای هر گروه ساخته می‌شود. در پوش‌تو‌تاک در هر لحظه یک نفر صحبت می‌کند. راهنما می‌تواند نوبت را به‌اجبار آزاد کند.</p>
+<p><strong>حالت رانندگی</strong> نوشتن پیام و انتشار تصویر را می‌بندد. وضعیت‌های آماده و پوش‌تو‌تاک باز می‌مانند.</p>
+<p>برای بررسی محلی API به سرور زندهٔ LiveKit و TURN نیاز نیست. production آداپتور آزمایشی RTC را رد می‌کند. کیفیت تماس روی دستگاه واقعی تأیید نشده، چون اپ موبایل هنوز جانگهدار است.</p>
+<p>کنسول مدیریت نمایشگر گفتگو یا تماس ندارد. وقتی حادثهٔ ارتباطی گزارش شد از شکایت، یادداشت پشتیبانی و حسابرسی استفاده کنید.</p>
+<h2 id="۱۲-محتوا-و-نظارت">۱۲. محتوا و نظارت</h2>
+<h3 id="خاطرهها">خاطره‌ها</h3>
+<ol>
+<li>شرکت‌کننده رسانهٔ خصوصی بارگذاری می‌کند و آن را به آلبوم گروه می‌افزاید.</li>
+<li>خاطرهٔ گروهی با وضعیت <span dir="ltr"><code dir="ltr">PENDING</code></span> شروع می‌شود.</li>
+<li>راهنما یا اپراتور پلتفرم خاطره را تأیید، رد یا پنهان می‌کند.</li>
+<li>نمایش عمومی همچنین به رضایت صاحب اثر نیاز دارد. پس گرفتن رضایت، خاطره را فوراً پنهان می‌کند.</li>
+</ol>
+<p>صفحهٔ نظارت کنسول فعلی شکایت‌های باز و خاطره‌های در انتظار را نشان می‌دهد و برای خاطره دکمهٔ تأیید/رد دارد.</p>
+<h3 id="شکایتها">شکایت‌ها</h3>
+<p>هر کاربر واردشده می‌تواند علیه تور، گروه، راهنما، سازمان، خاطره، نظر یا دیدگاه شکایت ثبت کند. دسته‌ها شامل ایمنی، آزار، تقلب، محتوا، حریم خصوصی و سایر است.</p>
+<p>چرخه:</p>
+<ol>
+<li><span dir="ltr"><code dir="ltr">OPEN</code></span></li>
+<li><span dir="ltr"><code dir="ltr">UNDER_REVIEW</code></span></li>
+<li><span dir="ltr"><code dir="ltr">RESOLVED</code></span> یا <span dir="ltr"><code dir="ltr">DISMISSED</code></span></li>
+</ol>
+<p>ناظر پلتفرم شکایت را با API شکایت جلو می‌برد (<span dir="ltr"><code dir="ltr">/api/v1/admin/complaints/:id/review</code></span>، <span dir="ltr"><code dir="ltr">.../resolve</code></span>، <span dir="ltr"><code dir="ltr">.../dismiss</code></span>). کنسول فعلی شکایت باز را فهرست می‌کند و هنوز دکمهٔ بررسی/حل ندارد. هر اقدام نظارتی تغییرناپذیر و در حسابرسی ثبت می‌شود.</p>
+<h2 id="۱۳-یادداشتهای-پشتیبانی">۱۳. یادداشت‌های پشتیبانی</h2>
+<p>یادداشت پشتیبانی توضیح داخلی روی کاربر، سازمان، رزرو، شکایت یا تور است. مسافر آن را نمی‌بیند.</p>
+<ul>
+<li>پلتفرم: <span dir="ltr"><code dir="ltr">GET/POST /api/v1/admin/support/notes</code></span></li>
+<li>سازمان: <span dir="ltr"><code dir="ltr">GET/POST /api/v1/admin/orgs/:organizationId/support/notes</code></span></li>
+</ul>
+<p>کنسول فعلی صفحهٔ یادداشت پشتیبانی ندارد. تا آمدن پنل کامل‌تر از API یا Swagger استفاده کنید.</p>
+<p>یادداشتی بنویسید که اپراتور بعدی بتواند روی آن کار کند: چه چیزی را بررسی کردید، با چه کسی حرف زدید، و چه چیزی باز مانده است.</p>
+<h2 id="۱۴-گزارش-حسابرسی">۱۴. گزارش حسابرسی</h2>
+<p>تغییرهای مدیریتی در <span dir="ltr"><code dir="ltr">audit_logs</code></span> نوشته می‌شوند. اقدام‌های رایج شامل ورود، تغییر نقش، تأیید سازمان، تعلیق تور، callback پرداخت و یادداشت پشتیبانی است.</p>
+<ol>
+<li>گزارش حسابرسی را باز کنید.</li>
+<li>اگر نام اقدام را می‌دانید، مثلاً <span dir="ltr"><code dir="ltr">TOUR_SUSPENDED</code></span>، فیلتر کنید.</li>
+<li>نوع و شناسهٔ منبع را با کاربر، تور یا شکایت مورد بررسی تطبیق دهید.</li>
+</ol>
+<p>مدیر سازمان فقط رد حسابرسی سازمان خودش را می‌بیند. خوانندهٔ پلتفرم گزارش کل پلتفرم را می‌بیند.</p>
+<h2 id="۱۵-اپراتورها-راهاندازی-پشتیبانگیری-بازیابی">۱۵. اپراتورها: راه‌اندازی، پشتیبان‌گیری، بازیابی</h2>
+<h3 id="راهاندازی-پشته-محلی">راه‌اندازی پشتهٔ محلی</h3>
+<pre dir="ltr"><code>corepack enable
+pnpm install
+cp .env.example .env
+# DATABASE_URL و REDIS_URL را مطابق README ریشه تنظیم کنید
+docker compose up -d
+pnpm prisma:generate
+pnpm db:migrate:deploy
+pnpm db:seed
+pnpm --filter @wearehere/contracts build
+pnpm --filter @wearehere/api dev
+pnpm --filter @wearehere/admin dev</code></pre>
+<ul>
+<li>API: <span dir="ltr"><code dir="ltr">http://localhost:3000</code></span></li>
+<li>مدیریت: <span dir="ltr"><code dir="ltr">http://localhost:5173</code></span></li>
+<li>Swagger: <span dir="ltr"><code dir="ltr">http://localhost:3000/docs</code></span></li>
+</ul>
+<p>اگر ناظر Nest نتواند بستهٔ <span dir="ltr"><code dir="ltr">@wearehere/contracts</code></span> را پیدا کند، پیش از API آن را بسازید.</p>
+<h3 id="پشتیبانگیری-و-بازیابی">پشتیبان‌گیری و بازیابی</h3>
+<p>منبع حقیقت PostgreSQL است. دستورکار را در <span dir="ltr"><a href="../../operations/BACKUP_AND_RESTORE.html"><code dir="ltr">docs/operations/BACKUP_AND_RESTORE.md</code></a></span> دنبال کنید.</p>
+<pre dir="ltr"><code>BACKUP_FORMAT=custom ./infra/scripts/backup-postgres.sh
+TARGET_DB=wearehere_restore_verify ./infra/scripts/restore-postgres.sh infra/backups/&lt;dump-file&gt;
+./infra/scripts/verify-backup-restore.sh</code></pre>
+<p>بازیابی پایگاه مبدأ را بازنویسی نمی‌کند مگر <span dir="ltr"><code dir="ltr">ALLOW_DESTRUCTIVE_RESTORE=true</code></span> باشد. یادداشت استقرار در <span dir="ltr"><a href="../../operations/DEPLOYMENT.html"><code dir="ltr">docs/operations/DEPLOYMENT.md</code></a></span> است.</p>
+<h2 id="۱۶-رفع-اشکال-و-پرسشهای-رایج">۱۶. رفع اشکال و پرسش‌های رایج</h2>
+<p><strong>نمی‌توانم وارد شوم.</strong>  </p>
+<p>ایمیل، رمز و وضعیت حساب را بررسی کنید. کاربر تعلیق‌شده نشست را نگه نمی‌دارد. تلاش زیاد پاسخ HTTP <span dir="ltr"><code dir="ltr">429</code></span> می‌دهد.</p>
+<p><strong>ورود موفق است، بعد کنسول مرا به صفحهٔ ورود برمی‌گرداند.</strong>  </p>
+<p>حساب مدیر پلتفرم، کارشناس پشتیبانی، یا مالک/مدیر سازمان نیست.</p>
+<p><strong>صفحهٔ کاربران نیست.</strong>  </p>
+<p>فقط <span dir="ltr"><code dir="ltr">PLATFORM_ADMIN</code></span> می‌تواند کاربران را فهرست کند. مدیر سازمان آن صفحه را ندارد.</p>
+<p><strong>تور منتشرشده از جستجو ناپدید شد.</strong>  </p>
+<p>ببینید مدیر آن را تعلیق کرده یا نه. تور تعلیق‌شده تا فعال‌سازی دوباره پنهان می‌ماند.</p>
+<p><strong>مسافر پرداخت کرده اما رزرو هنوز رزرو‌شده است.</strong>  </p>
+<p>ببینید callback آزمایشی پذیرفته شده یا نه. درگاه پرداخت زنده وصل نیست.</p>
+<p><strong>کد تأیید با ایمیل یا پیامک نمی‌رسد.</strong>  </p>
+<p>در این نسخه انتظار همین است. ارسال آزمایشی است. در توسعهٔ محلی <span dir="ltr"><code dir="ltr">VERIFICATION_MOCK_OUTBOX_ENABLED</code></span> را روشن کنید و <span dir="ltr"><code dir="ltr">GET /api/v1/auth/verify/mock-outbox</code></span> را بخوانید.</p>
+<p><strong>طرح را کجا عوض کنم یا یادداشت پشتیبانی بنویسم؟</strong>  </p>
+<p>این کارها روی API هستند. کنسول فعلی همهٔ مسیرهای مدیریت را نشان نمی‌دهد.</p>
+<p><strong>آیا امروز می‌توانم این را در production اجرا کنم؟</strong>  </p>
+<p>خیر. <span dir="ltr"><code dir="ltr">KNOWN_ISSUES.md</code></span> و <span dir="ltr"><code dir="ltr">RELEASE_NOTES.md</code></span> را ببینید. آداپتور زندهٔ پرداخت، نقشه، RTC و ذخیره‌سازی لازم است و production آداپتور آزمایشی را رد می‌کند.</p>
+<h2 id="۱۷-واژهنامه">۱۷. واژه‌نامه</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>واژه</th>
+<th>معنا</th>
+</tr></thead><tbody>
+<tr>
+<td>مدیر پلتفرم</td>
+<td>اپراتور سراسری با نقش <span dir="ltr"><code dir="ltr">PLATFORM_ADMIN</code></span></td>
+</tr>
+<tr>
+<td>سازمان</td>
+<td>مستأجری که می‌تواند تور و عضو داشته باشد</td>
+</tr>
+<tr>
+<td>تور</td>
+<td>محصول کاتالوگ با قیمت، مسیر و زمان‌بندی</td>
+</tr>
+<tr>
+<td>گروه تور</td>
+<td>یک حرکت از یک تور</td>
+</tr>
+<tr>
+<td>استحقاق</td>
+<td>سقف یا قابلیت طرح، مثل حداکثر تور منتشرشده</td>
+</tr>
+<tr>
+<td>واحد خرد</td>
+<td>مبلغ صحیح پول؛ هرگز عدد اعشاری نیست</td>
+</tr>
+<tr>
+<td>رضایت</td>
+<td>اجازهٔ صریح برای موقعیت زنده و خاطرهٔ عمومی</td>
+</tr>
+<tr>
+<td>گزارش حسابرسی</td>
+<td>ثبت تغییرناپذیر اقدام‌های حساس</td>
+</tr>
+</tbody></table></div>
+<h2 id="پیوست-الف-تصویرهای-کنسول-فعلی">پیوست الف. تصویرهای کنسول فعلی</h2>
+<p>این تصویرها پوستهٔ <strong>فعلی</strong> Vue را با دادهٔ نمایشی محلی نشان می‌دهند. برای پنل بعدی منبع حقیقت نیستند. پس از بالا آمدن پشته با <span dir="ltr"><code dir="ltr">node scripts/capture-admin-screenshots.mjs</code></span> دوباره بگیرید. رمز در تصویرها نیست.</p>
+<p><strong>ورود</strong></p>
+<p><img src="../images/admin-login.png" alt="صفحهٔ ورود مدیر" /></p>
+<p><strong>داشبورد</strong></p>
+<p><img src="../images/admin-dashboard.png" alt="داشبورد عملیاتی" /></p>
+<p><strong>کاربران</strong></p>
+<p><img src="../images/admin-users.png" alt="فهرست کاربران" /></p>
+<p><strong>سازمان‌ها</strong></p>
+<p><img src="../images/admin-organizations.png" alt="فهرست سازمان‌ها" /></p>
+<p><strong>تورها</strong></p>
+<p><img src="../images/admin-tours.png" alt="فهرست تورها" /></p>
+<p><strong>اشتراک‌ها</strong></p>
+<p><img src="../images/admin-subscriptions.png" alt="نمای اشتراک‌ها" /></p>
+<p><strong>شکایت و خاطره</strong></p>
+<p><img src="../images/admin-complaints.png" alt="صف نظارت" /></p>
+<p><strong>گزارش حسابرسی</strong></p>
+<p><img src="../images/admin-audit.png" alt="گزارش حسابرسی" /></p>
+    </main>
+  </body>
+</html>
