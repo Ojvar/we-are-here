@@ -6,3 +6,6 @@ pnpm-lock.yaml
 apps/api/src/generated
 apps/mobile
 *.min.js
+docs/manual/site
+docs/manual/fonts
+docs/manual/images

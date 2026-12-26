@@ -241,6 +241,7 @@ The API image runs as a non-root user, listens on port 3000, and handles `SIGTER
 
 ## Documentation
 
+- [`docs/manual/README.md`](./docs/manual/README.md) — multilingual admin and user manuals (English, فارسی, العربية). Build the offline HTML site with `pnpm docs:manual`.
 - [`PROJECT_STATUS.md`](./PROJECT_STATUS.md)
 - [`RELEASE_NOTES.md`](./RELEASE_NOTES.md)
 - [`KNOWN_ISSUES.md`](./KNOWN_ISSUES.md)
